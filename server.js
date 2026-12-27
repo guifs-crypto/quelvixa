@@ -30,4 +30,4 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { ...headers, 'Content-Type': type }); res.end(content);
   });
 });
-server.listen(PORT, () => console.log(`NEXORA running on port ${PORT}`));
+server.listen(PORT, () => console.log(`QUELVIXA running on port ${PORT}`));
