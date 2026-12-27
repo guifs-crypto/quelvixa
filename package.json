@@ -1,0 +1,8 @@
+{
+  "name": "nexora",
+  "version": "0.3.0",
+  "private": true,
+  "description": "NEXORA prototype with a secure AI server scaffold",
+  "scripts": {"start": "node server.js"},
+  "engines": {"node": ">=18"}
+}
