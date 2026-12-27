@@ -1,6 +1,6 @@
-# NEXORA 0.3
+# QUELVIXA 0.3
 
-A bilingual (Portuguese/English), responsive web prototype for the NEXORA productivity platform.
+A bilingual (Portuguese/English), responsive web prototype for the QUELVIXA productivity platform.
 
 ## Run locally
 
