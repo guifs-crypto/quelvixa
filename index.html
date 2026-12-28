@@ -53,10 +53,10 @@ document.getElementById('send').onclick = async () => {
     c.textContent += '\n' + data.reply;
 
   } catch (error) {
-    c.textContent += '\n' +
-      (lang === 'pt'
-        ? 'A IA ainda não está configurada. Tenta novamente mais tarde.'
-        : 'AI is not configured yet. Please try again later.');
+    const fallback = lang === 'pt'
+      ? 'Não foi possível obter uma resposta. Tenta novamente.'
+      : 'Unable to get a response. Please try again.';
+    c.textContent += '\n' + (error && error.message ? error.message : fallback);
   } finally {
     send.disabled = false;
     send.textContent = t('send');
