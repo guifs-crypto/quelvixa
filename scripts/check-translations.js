@@ -13,7 +13,7 @@ catch (error) { console.error('FAIL: translations invalid:', error.message); pro
 for (const locale of ['pt', 'en']) if (!translations[locale]) errors.push('Missing locale: ' + locale);
 const errorCodes = ['GENERIC','REQUEST_TOO_LARGE','INVALID_JSON','INVALID_CONTENT_TYPE','INVALID_MESSAGE','RATE_LIMITED','AI_API_KEY_MISSING','AI_API_URL_MISSING','AI_MODEL_MISSING','AI_PROVIDER_URL_INVALID','AI_PROVIDER_URL_NOT_HTTPS','AI_AUTH_FAILED','AI_PROVIDER_RATE_LIMIT','AI_PROVIDER_ERROR','AI_EMPTY_RESPONSE','AI_TIMEOUT','AI_NETWORK_ERROR','INTERNAL_ERROR'];
 for (const locale of ['pt','en']) for (const code of errorCodes) if (typeof translations[locale]?.['error_'+code] !== 'string') errors.push('Missing '+locale+' translation for '+code);
-for (const attr of ['data-i','data-ph','data-aria']) {
+for (const attr of ['data-i','data-ph','data-aria','data-meta']) {
   const pattern = new RegExp(attr+'="([^"]+)"','g');
   for (const item of html.matchAll(pattern)) for (const locale of ['pt','en']) if (typeof translations[locale]?.[item[1]] !== 'string') errors.push('Missing '+locale+' translation for '+attr+'="'+item[1]+'"');
 }
