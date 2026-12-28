@@ -76,6 +76,7 @@ async function readJsonBody(req) {
   if (tooLarge) {
     const error = new Error('Pedido demasiado grande.');
     error.statusCode = 413;
+    error.appCode = 'REQUEST_TOO_LARGE';
     throw error;
   }
 
@@ -84,6 +85,7 @@ async function readJsonBody(req) {
   } catch {
     const error = new Error('O pedido não contém JSON válido.');
     error.statusCode = 400;
+    error.appCode = 'INVALID_JSON';
     throw error;
   }
 }
@@ -93,19 +95,19 @@ function getAssistantConfig() {
   const apiUrl = process.env.AI_API_URL;
   const model = process.env.AI_MODEL;
 
-  if (!apiKey) return { error: 'A ligação à IA ainda não está ativa: falta configurar a chave no servidor.' };
-  if (!apiUrl) return { error: 'A ligação à IA ainda não está ativa: falta configurar o endereço do fornecedor no servidor.' };
-  if (!model) return { error: 'A ligação à IA ainda não está ativa: falta configurar o modelo no servidor.' };
+  if (!apiKey) return { code: 'AI_API_KEY_MISSING', error: 'A ligação à IA ainda não está ativa: falta configurar a chave no servidor.' };
+  if (!apiUrl) return { code: 'AI_API_URL_MISSING', error: 'A ligação à IA ainda não está ativa: falta configurar o endereço do fornecedor no servidor.' };
+  if (!model) return { code: 'AI_MODEL_MISSING', error: 'A ligação à IA ainda não está ativa: falta configurar o modelo no servidor.' };
 
   let endpoint;
   try {
     endpoint = new URL(apiUrl);
   } catch {
-    return { error: 'A configuração do fornecedor de IA é inválida.' };
+    return { code: 'AI_PROVIDER_URL_INVALID', error: 'A configuração do fornecedor de IA é inválida.' };
   }
 
   if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) {
-    return { error: 'O endereço do fornecedor tem de ser HTTPS e não pode incluir credenciais.' };
+    return { code: 'AI_PROVIDER_URL_NOT_HTTPS', error: 'O endereço do fornecedor tem de ser HTTPS e não pode incluir credenciais.' };
   }
 
   return { apiKey, endpoint: endpoint.toString(), model };
@@ -113,26 +115,26 @@ function getAssistantConfig() {
 
 async function handleAssistant(req, res) {
   if (isRateLimited(req)) {
-    return sendJson(res, 429, { error: 'Atingiste o limite temporário de mensagens. Tenta novamente dentro de um minuto.' });
+    return sendJson(res, 429, { code: 'RATE_LIMITED', error: 'Atingiste o limite temporário de mensagens. Tenta novamente dentro de um minuto.' });
   }
 
   if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
-    return sendJson(res, 415, { error: 'O pedido tem de ser enviado em formato JSON.' });
+    return sendJson(res, 415, { code: 'INVALID_CONTENT_TYPE', error: 'O pedido tem de ser enviado em formato JSON.' });
   }
 
   let data;
   try {
     data = await readJsonBody(req);
   } catch (error) {
-    return sendJson(res, error.statusCode || 400, { error: error.message || 'Pedido inválido.' });
+    return sendJson(res, error.statusCode || 400, { code: error.appCode || 'INVALID_JSON', error: error.message || 'Pedido inválido.' });
   }
 
   if (typeof data.message !== 'string' || !data.message.trim() || data.message.length > MAX_MESSAGE_CHARS) {
-    return sendJson(res, 400, { error: 'Escreve uma mensagem válida com, no máximo, 4.000 caracteres.' });
+    return sendJson(res, 400, { code: 'INVALID_MESSAGE', error: 'Escreve uma mensagem válida com, no máximo, 4.000 caracteres.' });
   }
 
   const config = getAssistantConfig();
-  if (config.error) return sendJson(res, 503, { error: config.error });
+  if (config.error) return sendJson(res, 503, { code: config.code, error: config.error });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
@@ -170,12 +172,12 @@ async function handleAssistant(req, res) {
 
     if (!providerResponse.ok) {
       if (providerResponse.status === 401 || providerResponse.status === 403) {
-        return sendJson(res, 502, { error: 'O fornecedor recusou a autenticação. Verifica a configuração da chave no servidor.' });
+        return sendJson(res, 502, { code: 'AI_AUTH_FAILED', error: 'O fornecedor recusou a autenticação. Verifica a configuração da chave no servidor.' });
       }
       if (providerResponse.status === 429) {
-        return sendJson(res, 503, { error: 'O fornecedor atingiu o limite de utilização. Tenta novamente mais tarde.' });
+        return sendJson(res, 503, { code: 'AI_PROVIDER_RATE_LIMIT', error: 'O fornecedor atingiu o limite de utilização. Tenta novamente mais tarde.' });
       }
-      return sendJson(res, 502, { error: 'O fornecedor de IA não conseguiu responder. Verifica o modelo e a configuração do serviço.' });
+      return sendJson(res, 502, { code: 'AI_PROVIDER_ERROR', error: 'O fornecedor de IA não conseguiu responder. Verifica o modelo e a configuração do serviço.' });
     }
 
     const content = providerData && providerData.choices && providerData.choices[0] && providerData.choices[0].message
@@ -191,15 +193,15 @@ async function handleAssistant(req, res) {
 
     reply = reply.trim();
     if (!reply) {
-      return sendJson(res, 502, { error: 'O fornecedor respondeu sem texto. Tenta novamente.' });
+      return sendJson(res, 502, { code: 'AI_EMPTY_RESPONSE', error: 'O fornecedor respondeu sem texto. Tenta novamente.' });
     }
 
     return sendJson(res, 200, { reply: reply.slice(0, 6_000) });
   } catch (error) {
     if (error && error.name === 'AbortError') {
-      return sendJson(res, 504, { error: 'A resposta da IA demorou demasiado tempo. Tenta novamente.' });
+      return sendJson(res, 504, { code: 'AI_TIMEOUT', error: 'A resposta da IA demorou demasiado tempo. Tenta novamente.' });
     }
-    return sendJson(res, 502, { error: 'Não foi possível contactar o fornecedor de IA. Tenta novamente mais tarde.' });
+    return sendJson(res, 502, { code: 'AI_NETWORK_ERROR', error: 'Não foi possível contactar o fornecedor de IA. Tenta novamente mais tarde.' });
   } finally {
     clearTimeout(timeout);
   }
@@ -253,7 +255,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(content);
     });
   } catch {
-    if (!res.headersSent) sendJson(res, 500, { error: 'Ocorreu um erro interno. Tenta novamente.' });
+    if (!res.headersSent) sendJson(res, 500, { code: 'INTERNAL_ERROR', error: 'Ocorreu um erro interno. Tenta novamente.' });
     else res.end();
   }
 });
