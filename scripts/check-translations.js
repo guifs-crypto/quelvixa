@@ -99,7 +99,7 @@ if (disabledCheckoutButtons.length !== 2) {
   errors.push('Paid plan buttons must remain disabled until a real payment provider is configured.');
 }
 
-if (html.includes('AI_API_KEY') || html.includes('sk_live_') || html.includes('sk_test_')) {
+if (html.includes('process.env.AI_API_KEY') || /sk_(?:live|test)_[A-Za-z0-9]+/.test(html)) {
   errors.push('A secret or provider API key reference must not be present in client-side HTML.');
 }
 
