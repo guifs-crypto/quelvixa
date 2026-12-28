@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const errors = [];
-const match = html.match(/const translations=(\{[\s\S]*?\});\s*let lang=/);
+const match = html.match(/const translations=(\{[\s\S]*?\});\s*function safeReadLanguage/);
 if (!match) { console.error('FAIL: translations object not found.'); process.exit(1); }
 let translations;
 try { translations = vm.runInNewContext('(' + match[1] + ')', Object.create(null), { timeout: 1000 }); }
