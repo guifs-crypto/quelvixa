@@ -1,4 +1,4 @@
-# QUELVIXA 0.5
+# QUELVIXA 0.5.1
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -73,4 +73,4 @@ The Render free service may sleep after inactivity. The GitHub Pages address is 
 
 ## Security
 
-The server serves only the public application assets; source files, scripts used for tests, the ZIP backup and environment data are not public web routes. The Creator Studio browser script is an intended public app asset. API keys must stay only in the hosting provider's secret environment settings.
+The QUELVIXA GitHub repository is public. Files committed to it—including source code and any backup ZIP still in the repository—can be viewed or downloaded from GitHub. The web server does not serve private source/test routes or the backup archive, but that does not make public GitHub content private. Never commit API keys, passwords, personal data or private backups. The Creator Studio browser script is intentionally served as a public app asset. API keys must stay only in the hosting provider's secret environment settings.

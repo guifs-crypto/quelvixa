@@ -18,6 +18,9 @@ for (const attr of ['data-i','data-ph','data-aria','data-meta']) {
   for (const item of html.matchAll(pattern)) for (const locale of ['pt','en']) if (typeof translations[locale]?.[item[1]] !== 'string') errors.push('Missing '+locale+' translation for '+attr+'="'+item[1]+'"');
 }
 for (const control of html.match(/<(?:input|textarea)\b[^>]*>/g)||[]) if (/\bplaceholder=/.test(control)&&!/\bdata-ph=/.test(control)) errors.push('Untranslated input placeholder: '+control.slice(0,100));
+const styleMatch=html.match(/<style>([\s\S]*?)<\/style>/);
+if(!styleMatch)errors.push('Main stylesheet is missing.');
+else if(styleMatch[1].includes('\\n'))errors.push('Stylesheet contains a literal backslash-n sequence.');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if(scripts.length!==1)errors.push('Expected one inline script.');
 for(const [i,script] of scripts.entries())try{new vm.Script(script[1],{filename:'index-inline-'+i+'.js'})}catch(error){errors.push('Browser script syntax error: '+error.message)}
@@ -28,7 +31,7 @@ if(!fs.existsSync(iconPath))errors.push('PWA SVG icon is missing.');
 if(!fs.existsSync(icon192Path)||!fs.existsSync(icon512Path))errors.push('PWA 192px/512px PNG icons are missing.');
 if(!fs.existsSync(studioPath))errors.push('Creator Studio script is missing.');
 if(fs.existsSync(studioPath))try{new vm.Script(fs.readFileSync(studioPath,'utf8'),{filename:'creator-studio.js'})}catch(error){errors.push('Creator Studio syntax error: '+error.message)}
-if(fs.existsSync(manifestPath))try{const m=JSON.parse(fs.readFileSync(manifestPath,'utf8'));if(m.start_url!=='/'||m.display!=='standalone'||!Array.isArray(m.icons)||!m.icons.some(icon=>icon.sizes==='192x192')||!m.icons.some(icon=>icon.sizes==='512x512'))errors.push('PWA manifest incomplete or missing standard PNG icon sizes.')}catch(error){errors.push('PWA manifest invalid JSON.')}
+if(fs.existsSync(manifestPath))try{const m=JSON.parse(fs.readFileSync(manifestPath,'utf8'));if(m.start_url!=='/'||m.display!=='standalone'||m.lang!=='pt-PT'||m.name!=='QUELVIXA — O teu próximo nível'||!Array.isArray(m.icons)||!m.icons.some(icon=>icon.sizes==='192x192')||!m.icons.some(icon=>icon.sizes==='512x512'))errors.push('PWA manifest incomplete, incorrectly localized or missing standard PNG icon sizes.')}catch(error){errors.push('PWA manifest invalid JSON.')}
 if(fs.existsSync(workerPath))try{new vm.Script(fs.readFileSync(workerPath,'utf8'),{filename:'service-worker.js'})}catch(error){errors.push('Service worker syntax error: '+error.message)}
 if(!html.includes("navigator.serviceWorker.register('/service-worker.js')"))errors.push('Service worker registration is missing.');
 if(!html.includes('src="/creator-studio.js"'))errors.push('Creator Studio script is not loaded by the app.');

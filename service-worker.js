@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'quelvixa-shell-v2';
+const CACHE_NAME = 'quelvixa-shell-v3';
 const APP_SHELL = ['/','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/creator-studio.js'];
 
 self.addEventListener('install', event => {
