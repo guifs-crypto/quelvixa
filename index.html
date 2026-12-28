@@ -211,6 +211,7 @@ function cleanBackupItems(items,isTask){if(!Array.isArray(items)||items.length>5
 async function importBackup(file){if(!file)return;if(file.size>500*1024){showNotice('backupTooLarge');return}try{const data=JSON.parse(await file.text());if(!data||data.app!=='QUELVIXA'||data.version!==1)throw new Error('invalid');const nextTasks=cleanBackupItems(data.tasks,true),nextGoals=cleanBackupItems(data.goals,false);if(!saveCollections(nextTasks,nextGoals))return;tasks=nextTasks;goals=nextGoals;render();showNotice('backupSuccess')}catch(error){showNotice('backupInvalid')}}
 document.getElementById('exportBackup').onclick=exportBackup;document.getElementById('importBackup').onclick=()=>document.getElementById('importFile').click();document.getElementById('importFile').onchange=async e=>{await importBackup(e.target.files&&e.target.files[0]);e.target.value=''};
 const installButton=document.getElementById('installBtn');let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;installButton.hidden=false});installButton.onclick=async()=>{if(!installPrompt){showNotice('installHelp');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installButton.hidden=true};window.addEventListener('appinstalled',()=>showNotice('installSuccess'));if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}))}
-<script src="/creator-studio.js"></script>
 render();
-</script></body></html>
+</script>
+<script src="/creator-studio.js"></script>
+</body></html>
