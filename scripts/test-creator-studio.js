@@ -6,7 +6,7 @@ const image=generateArtifact('image',title,brief,'en');
 assert.equal(image.previewType,'image');assert.match(image.filename,/\.svg$/);assert.match(image.content,/&lt;script&gt;/);assert.doesNotMatch(image.content,/<script>alert\(1\)<\/script>/);
 const video=generateArtifact('video','Launch video',brief,'pt');assert.equal(video.previewType,'text');assert.match(video.content,/CENA 1/);assert.match(video.content,/CENA 3/);assert.match(video.content,/não um ficheiro de vídeo exportado/i);
 const slides=generateArtifact('slides','Presentation',brief,'en');assert.equal(slides.previewType,'html');assert.match(slides.content,/id="next"/);assert.match(slides.content,/Second idea/);
-const website=generateArtifact('website','My website',brief,'en');assert.match(website.content,/WEBSITE STARTER/);assert.match(website.content,/&lt;script&gt;/);
+const website=generateArtifact('website',title,brief,'en');assert.match(website.content,/WEBSITE STARTER/);assert.match(website.content,/&lt;script&gt;/);
 const app=generateArtifact('app','My app',brief,'pt');assert.match(app.content,/taskForm/);assert.match(app.content,/createElement/);
 assert.throws(()=>generateArtifact('unknown','Title','Content','en'),/UNKNOWN_MODE/);assert.throws(()=>generateArtifact('image','','Content','en'),/MISSING_CONTENT/);assert.throws(()=>generateArtifact('image','Title','x'.repeat(2001),'en'),/CONTENT_TOO_LONG/);
 console.log('QUELVIXA Creator Studio tests passed: SVG, storyboard, presentation, website, web-app starter, validation and HTML escaping.');
