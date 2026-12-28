@@ -21,13 +21,18 @@ for (const control of html.match(/<(?:input|textarea)\b[^>]*>/g)||[]) if (/\bpla
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if(scripts.length!==1)errors.push('Expected one inline script.');
 for(const [i,script] of scripts.entries())try{new vm.Script(script[1],{filename:'index-inline-'+i+'.js'})}catch(error){errors.push('Browser script syntax error: '+error.message)}
-const manifestPath=path.join(root,'manifest.webmanifest'),workerPath=path.join(root,'service-worker.js'),iconPath=path.join(root,'icon.svg');
+const manifestPath=path.join(root,'manifest.webmanifest'),workerPath=path.join(root,'service-worker.js'),iconPath=path.join(root,'icon.svg'),icon192Path=path.join(root,'icon-192.png'),icon512Path=path.join(root,'icon-512.png'),studioPath=path.join(root,'creator-studio.js');
 if(!fs.existsSync(manifestPath))errors.push('PWA manifest is missing.');
 if(!fs.existsSync(workerPath))errors.push('Service worker is missing.');
-if(!fs.existsSync(iconPath))errors.push('PWA icon is missing.');
-if(fs.existsSync(manifestPath))try{const m=JSON.parse(fs.readFileSync(manifestPath,'utf8'));if(m.start_url!=='/'||m.display!=='standalone'||!Array.isArray(m.icons)||!m.icons.length)errors.push('PWA manifest incomplete.')}catch(error){errors.push('PWA manifest invalid JSON.')}
+if(!fs.existsSync(iconPath))errors.push('PWA SVG icon is missing.');
+if(!fs.existsSync(icon192Path)||!fs.existsSync(icon512Path))errors.push('PWA 192px/512px PNG icons are missing.');
+if(!fs.existsSync(studioPath))errors.push('Creator Studio script is missing.');
+if(fs.existsSync(studioPath))try{new vm.Script(fs.readFileSync(studioPath,'utf8'),{filename:'creator-studio.js'})}catch(error){errors.push('Creator Studio syntax error: '+error.message)}
+if(fs.existsSync(manifestPath))try{const m=JSON.parse(fs.readFileSync(manifestPath,'utf8'));if(m.start_url!=='/'||m.display!=='standalone'||!Array.isArray(m.icons)||!m.icons.some(icon=>icon.sizes==='192x192')||!m.icons.some(icon=>icon.sizes==='512x512'))errors.push('PWA manifest incomplete or missing standard PNG icon sizes.')}catch(error){errors.push('PWA manifest invalid JSON.')}
 if(fs.existsSync(workerPath))try{new vm.Script(fs.readFileSync(workerPath,'utf8'),{filename:'service-worker.js'})}catch(error){errors.push('Service worker syntax error: '+error.message)}
 if(!html.includes("navigator.serviceWorker.register('/service-worker.js')"))errors.push('Service worker registration is missing.');
+if(!html.includes('src="/creator-studio.js"'))errors.push('Creator Studio script is not loaded by the app.');
+if(fs.existsSync(workerPath)&&!fs.readFileSync(workerPath,'utf8').includes('/creator-studio.js'))errors.push('Creator Studio script is not included in the offline app shell.');
 if(!html.includes('id="exportBackup"')||!html.includes('id="importBackup"'))errors.push('Backup export/import controls are missing.');
 if(!html.includes("localStorage.setItem('nx_tasks'")||!html.includes("localStorage.setItem('nx_goals'"))errors.push('Existing local storage keys were not preserved.');
 if(!html.includes('id="completionRate"'))errors.push('Task completion percentage is missing.');
