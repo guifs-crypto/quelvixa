@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const net=require('node:net');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+async function getFreePort(){const probe=net.createServer();await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)});const port=probe.address().port;await new Promise(resolve=>probe.close(resolve));return port}
+function waitForServer(child,port){return new Promise((resolve,reject)=>{let output='';const timeout=setTimeout(()=>reject(new Error('Server startup timed out. '+output)),8000);child.stdout.on('data',chunk=>{output+=chunk.toString();if(output.includes('QUELVIXA running on port '+port)){clearTimeout(timeout);resolve()}});child.stderr.on('data',chunk=>{output+=chunk.toString()});child.once('error',error=>{clearTimeout(timeout);reject(error)});child.once('exit',code=>{if(code!==null){clearTimeout(timeout);reject(new Error('Server exited early: '+code+'. '+output))}})})}
+async function main(){
+ const port=await getFreePort();
+ const child=spawn(process.execPath,[path.join(root,'server.js')],{cwd:root,env:{...process.env,PORT:String(port),AI_API_KEY:'',AI_API_URL:'',AI_MODEL:''},stdio:['ignore','pipe','pipe']});
+ try{
+  await waitForServer(child,port);const base='http://127.0.0.1:'+port;
+  const health=await fetch(base+'/healthz');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',service:'QUELVIXA'});
+  const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);assert.match(await page.text(),/QUELVIXA/);
+  const manifest=await fetch(base+'/manifest.webmanifest');assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/manifest\+json/);
+  const icon=await fetch(base+'/icon.svg');assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/svg\+xml/);
+  assert.equal((await fetch(base+'/server.js')).status,404);assert.equal((await fetch(base+'/quelvixa_backup.zip')).status,404);assert.equal((await fetch(base+'/scripts/check-translations.js')).status,404);
+  const wrongType=await fetch(base+'/api/assistant',{method:'POST',body:'hello'});assert.equal(wrongType.status,415);assert.equal((await wrongType.json()).code,'INVALID_CONTENT_TYPE');
+  const invalid=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'   '})});assert.equal(invalid.status,400);assert.equal((await invalid.json()).code,'INVALID_MESSAGE');
+  const oversized=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'a'.repeat(13000)})});assert.equal(oversized.status,413);assert.equal((await oversized.json()).code,'REQUEST_TOO_LARGE');
+  for(let i=0;i<7;i++){const response=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Hello '+i})});assert.equal(response.status,503);assert.equal((await response.json()).code,'AI_API_KEY_MISSING')}
+  const limited=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'One message too many'})});assert.equal(limited.status,429);assert.equal((await limited.json()).code,'RATE_LIMITED');
+  console.log('QUELVIXA server integration tests passed: health, PWA assets, private file blocking, validation, body limit, no-key behavior and rate limiting.');
+ }finally{child.kill('SIGTERM')}
+}
+main().catch(error=>{console.error('QUELVIXA server integration tests failed:',error);process.exitCode=1});
