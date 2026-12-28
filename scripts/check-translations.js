@@ -29,6 +29,34 @@ for (const locale of ['pt', 'en']) {
   }
 }
 
+const requiredAssistantErrorCodes = [
+  'GENERIC', 'REQUEST_TOO_LARGE', 'INVALID_JSON', 'INVALID_CONTENT_TYPE',
+  'INVALID_MESSAGE', 'RATE_LIMITED', 'AI_API_KEY_MISSING', 'AI_API_URL_MISSING',
+  'AI_MODEL_MISSING', 'AI_PROVIDER_URL_INVALID', 'AI_PROVIDER_URL_NOT_HTTPS',
+  'AI_AUTH_FAILED', 'AI_PROVIDER_RATE_LIMIT', 'AI_PROVIDER_ERROR',
+  'AI_EMPTY_RESPONSE', 'AI_TIMEOUT', 'AI_NETWORK_ERROR', 'INTERNAL_ERROR'
+];
+for (const locale of ['pt', 'en']) {
+  for (const code of requiredAssistantErrorCodes) {
+    if (!translations[locale] || typeof translations[locale]['error_' + code] !== 'string') {
+      errors.push('Missing ' + locale + ' translation for assistant error ' + code);
+    }
+  }
+}
+
+const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+if (inlineScripts.length === 0) {
+  errors.push('No inline application script was found.');
+} else {
+  for (const [index, script] of inlineScripts.entries()) {
+    try {
+      new vm.Script(script[1], { filename: 'index-inline-' + index + '.js' });
+    } catch (error) {
+      errors.push('Inline application script has a syntax error: ' + error.message);
+    }
+  }
+}
+
 const attributes = [
   { name: 'data-i', property: 'text' },
   { name: 'data-ph', property: 'placeholder' },
