@@ -44,7 +44,7 @@ for (const locale of ['pt', 'en']) {
   }
 }
 
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if (inlineScripts.length === 0) {
   errors.push('No inline application script was found.');
 } else {
