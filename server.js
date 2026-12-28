@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
+const PUBLIC_FILES = new Set(['index.html', 'manifest.webmanifest', 'service-worker.js', 'icon.svg']);
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_CHARS = 4_000;
 const RATE_WINDOW_MS = 60_000;
@@ -15,7 +16,11 @@ const requestBuckets = new Map();
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer'
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 };
 
 function sendJson(res, statusCode, payload) {
@@ -211,6 +216,10 @@ const server = http.createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://localhost').pathname;
 
+    if (req.method === 'GET' && pathname === '/healthz') {
+      return sendJson(res, 200, { status: 'ok', service: 'QUELVIXA' });
+    }
+
     if (req.method === 'POST' && pathname === '/api/assistant') {
       return await handleAssistant(req, res);
     }
@@ -229,11 +238,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     const requested = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
-    const file = path.resolve(ROOT, requested);
-    if (!file.startsWith(ROOT + path.sep) && file !== path.join(ROOT, 'index.html')) {
-      res.writeHead(403, securityHeaders);
-      return res.end('Forbidden');
+    if (!PUBLIC_FILES.has(requested)) {
+      res.writeHead(404, { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
     }
+    const file = path.join(ROOT, requested);
 
     fs.readFile(file, (error, content) => {
       if (error) {
@@ -242,15 +251,16 @@ const server = http.createServer(async (req, res) => {
       }
 
       const extension = path.extname(file);
-      const contentType = extension === '.html'
-        ? 'text/html; charset=utf-8'
-        : extension === '.js'
-          ? 'text/javascript; charset=utf-8'
-          : extension === '.json'
-            ? 'application/json; charset=utf-8'
-            : 'text/plain; charset=utf-8';
-
-      res.writeHead(200, { ...securityHeaders, 'Content-Type': contentType });
+      const contentTypes = {
+        '.html': 'text/html; charset=utf-8',
+        '.js': 'text/javascript; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.webmanifest': 'application/manifest+json; charset=utf-8',
+        '.svg': 'image/svg+xml'
+      };
+      const contentType = contentTypes[extension] || 'application/octet-stream';
+      const cacheControl = requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
+      res.writeHead(200, { ...securityHeaders, 'Content-Type': contentType, 'Cache-Control': cacheControl });
       if (req.method === 'HEAD') return res.end();
       return res.end(content);
     });
