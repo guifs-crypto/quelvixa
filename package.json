@@ -2,7 +2,12 @@
   "name": "quelvixa",
   "version": "0.3.0",
   "private": true,
-  "description": "QUELVIXA prototype with a secure AI server scaffold",
-  "scripts": {"start": "node server.js"},
-  "engines": {"node": ">=18"}
+  "description": "QUELVIXA productivity prototype with bilingual interface and secure AI server adapter",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --check server.js && node scripts/check-translations.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
 }
