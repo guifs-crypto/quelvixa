@@ -1,33 +1,261 @@
+'use strict';
+
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+
 const PORT = process.env.PORT || 3000;
-const root = __dirname;
-const server = http.createServer(async (req, res) => {
-  const headers = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
-  if (req.method === 'POST' && req.url === '/api/assistant') {
-    let body = ''; req.on('data', chunk => { body += chunk; if (body.length > 12000) req.destroy(); });
-    req.on('end', () => {
-      try {
-        const data = JSON.parse(body || '{}');
-        if (typeof data.message !== 'string' || !data.message.trim() || data.message.length > 4000) {
-          res.writeHead(400, { ...headers, 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Mensagem inválida.' }));
-        }
-        if (!process.env.AI_API_KEY) {
-          res.writeHead(503, { ...headers, 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'IA ainda não configurada. A chave deve ser adicionada apenas no servidor.' }));
-        }
-        res.writeHead(501, { ...headers, 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Fornecedor de IA ainda não configurado no adaptador do servidor.' }));
-      } catch { res.writeHead(400, { ...headers, 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Pedido inválido.' })); }
-    }); return;
-  }
-  const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-  const requested = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
-  const file = path.resolve(root, requested);
-  if (!file.startsWith(root + path.sep) && file !== path.join(root, 'index.html')) { res.writeHead(403, headers); return res.end('Forbidden'); }
-  fs.readFile(file, (err, content) => { if (err) { res.writeHead(404, headers); return res.end('Not found'); }
-    const ext = path.extname(file); const type = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript; charset=utf-8' : ext === '.json' ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8';
-    res.writeHead(200, { ...headers, 'Content-Type': type }); res.end(content);
+const ROOT = __dirname;
+const MAX_BODY_BYTES = 12_000;
+const MAX_MESSAGE_CHARS = 4_000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT_PER_WINDOW = 10;
+const PROVIDER_TIMEOUT_MS = 45_000;
+const requestBuckets = new Map();
+
+const securityHeaders = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer'
+};
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    ...securityHeaders,
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
   });
+  res.end(JSON.stringify(payload));
+}
+
+function getClientAddress(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    const addresses = forwarded.split(',').map(value => value.trim()).filter(Boolean);
+    if (addresses.length) return addresses[addresses.length - 1];
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function isRateLimited(req) {
+  const now = Date.now();
+  const address = getClientAddress(req);
+  const recent = (requestBuckets.get(address) || []).filter(time => now - time < RATE_WINDOW_MS);
+
+  if (recent.length >= RATE_LIMIT_PER_WINDOW) {
+    requestBuckets.set(address, recent);
+    return true;
+  }
+
+  recent.push(now);
+  requestBuckets.set(address, recent);
+
+  if (requestBuckets.size > 5_000) {
+    for (const [key, timestamps] of requestBuckets) {
+      if (!timestamps.some(time => now - time < RATE_WINDOW_MS)) requestBuckets.delete(key);
+      if (requestBuckets.size <= 4_000) break;
+    }
+  }
+
+  return false;
+}
+
+async function readJsonBody(req) {
+  let body = '';
+  let size = 0;
+  let tooLarge = false;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      tooLarge = true;
+    } else if (!tooLarge) {
+      body += chunk.toString('utf8');
+    }
+  }
+
+  if (tooLarge) {
+    const error = new Error('Pedido demasiado grande.');
+    error.statusCode = 413;
+    throw error;
+  }
+
+  try {
+    return JSON.parse(body || '{}');
+  } catch {
+    const error = new Error('O pedido não contém JSON válido.');
+    error.statusCode = 400;
+    throw error;
+  }
+}
+
+function getAssistantConfig() {
+  const apiKey = process.env.AI_API_KEY;
+  const apiUrl = process.env.AI_API_URL;
+  const model = process.env.AI_MODEL;
+
+  if (!apiKey) return { error: 'A ligação à IA ainda não está ativa: falta configurar a chave no servidor.' };
+  if (!apiUrl) return { error: 'A ligação à IA ainda não está ativa: falta configurar o endereço do fornecedor no servidor.' };
+  if (!model) return { error: 'A ligação à IA ainda não está ativa: falta configurar o modelo no servidor.' };
+
+  let endpoint;
+  try {
+    endpoint = new URL(apiUrl);
+  } catch {
+    return { error: 'A configuração do fornecedor de IA é inválida.' };
+  }
+
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password) {
+    return { error: 'O endereço do fornecedor tem de ser HTTPS e não pode incluir credenciais.' };
+  }
+
+  return { apiKey, endpoint: endpoint.toString(), model };
+}
+
+async function handleAssistant(req, res) {
+  if (isRateLimited(req)) {
+    return sendJson(res, 429, { error: 'Atingiste o limite temporário de mensagens. Tenta novamente dentro de um minuto.' });
+  }
+
+  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+    return sendJson(res, 415, { error: 'O pedido tem de ser enviado em formato JSON.' });
+  }
+
+  let data;
+  try {
+    data = await readJsonBody(req);
+  } catch (error) {
+    return sendJson(res, error.statusCode || 400, { error: error.message || 'Pedido inválido.' });
+  }
+
+  if (typeof data.message !== 'string' || !data.message.trim() || data.message.length > MAX_MESSAGE_CHARS) {
+    return sendJson(res, 400, { error: 'Escreve uma mensagem válida com, no máximo, 4.000 caracteres.' });
+  }
+
+  const config = getAssistantConfig();
+  if (config.error) return sendJson(res, 503, { error: config.error });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), PROVIDER_TIMEOUT_MS);
+  if (typeof timeout.unref === 'function') timeout.unref();
+
+  try {
+    const providerResponse = await fetch(config.endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + config.apiKey,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        model: config.model,
+        messages: [
+          {
+            role: 'system',
+            content: process.env.AI_SYSTEM_PROMPT || 'És o assistente de IA da QUELVIXA. Responde de forma útil, clara e responsável. Usa português europeu quando o utilizador escrever em português.'
+          },
+          { role: 'user', content: data.message.trim() }
+        ],
+        max_tokens: 512,
+        temperature: 0.7
+      }),
+      signal: controller.signal
+    });
+
+    let providerData = {};
+    try {
+      providerData = await providerResponse.json();
+    } catch {
+      providerData = {};
+    }
+
+    if (!providerResponse.ok) {
+      if (providerResponse.status === 401 || providerResponse.status === 403) {
+        return sendJson(res, 502, { error: 'O fornecedor recusou a autenticação. Verifica a configuração da chave no servidor.' });
+      }
+      if (providerResponse.status === 429) {
+        return sendJson(res, 503, { error: 'O fornecedor atingiu o limite de utilização. Tenta novamente mais tarde.' });
+      }
+      return sendJson(res, 502, { error: 'O fornecedor de IA não conseguiu responder. Verifica o modelo e a configuração do serviço.' });
+    }
+
+    const content = providerData && providerData.choices && providerData.choices[0] && providerData.choices[0].message
+      ? providerData.choices[0].message.content
+      : null;
+    let reply = '';
+
+    if (typeof content === 'string') {
+      reply = content;
+    } else if (Array.isArray(content)) {
+      reply = content.map(part => part && typeof part.text === 'string' ? part.text : '').join('');
+    }
+
+    reply = reply.trim();
+    if (!reply) {
+      return sendJson(res, 502, { error: 'O fornecedor respondeu sem texto. Tenta novamente.' });
+    }
+
+    return sendJson(res, 200, { reply: reply.slice(0, 6_000) });
+  } catch (error) {
+    if (error && error.name === 'AbortError') {
+      return sendJson(res, 504, { error: 'A resposta da IA demorou demasiado tempo. Tenta novamente.' });
+    }
+    return sendJson(res, 502, { error: 'Não foi possível contactar o fornecedor de IA. Tenta novamente mais tarde.' });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+
+    if (req.method === 'POST' && pathname === '/api/assistant') {
+      return await handleAssistant(req, res);
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8', 'Allow': 'GET, HEAD, POST' });
+      return res.end('Method not allowed');
+    }
+
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(pathname);
+    } catch {
+      res.writeHead(400, securityHeaders);
+      return res.end('Bad request');
+    }
+
+    const requested = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+    const file = path.resolve(ROOT, requested);
+    if (!file.startsWith(ROOT + path.sep) && file !== path.join(ROOT, 'index.html')) {
+      res.writeHead(403, securityHeaders);
+      return res.end('Forbidden');
+    }
+
+    fs.readFile(file, (error, content) => {
+      if (error) {
+        res.writeHead(404, { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('Not found');
+      }
+
+      const extension = path.extname(file);
+      const contentType = extension === '.html'
+        ? 'text/html; charset=utf-8'
+        : extension === '.js'
+          ? 'text/javascript; charset=utf-8'
+          : extension === '.json'
+            ? 'application/json; charset=utf-8'
+            : 'text/plain; charset=utf-8';
+
+      res.writeHead(200, { ...securityHeaders, 'Content-Type': contentType });
+      if (req.method === 'HEAD') return res.end();
+      return res.end(content);
+    });
+  } catch {
+    if (!res.headersSent) sendJson(res, 500, { error: 'Ocorreu um erro interno. Tenta novamente.' });
+    else res.end();
+  }
 });
-server.listen(PORT, () => console.log(`QUELVIXA running on port ${PORT}`));
+
+server.listen(PORT, () => console.log('QUELVIXA running on port ' + PORT));
