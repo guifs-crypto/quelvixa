@@ -1,11 +1,13 @@
 {
   "name": "quelvixa",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "QUELVIXA bilingual productivity PWA prototype",
+  "description": "QUELVIXA bilingual productivity PWA with local creator tools",
   "scripts": {
     "start": "node server.js",
-    "test": "node --check server.js && node --check service-worker.js && node scripts/check-translations.js && node scripts/test-server.js"
+    "test": "node --check server.js && node --check service-worker.js && node --check creator-studio.js && node scripts/check-translations.js && node scripts/test-creator-studio.js && node scripts/test-server.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

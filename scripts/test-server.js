@@ -15,6 +15,9 @@ async function main(){
   const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);assert.match(await page.text(),/QUELVIXA/);
   const manifest=await fetch(base+'/manifest.webmanifest');assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/manifest\+json/);
   const icon=await fetch(base+'/icon.svg');assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/svg\+xml/);
+  const icon192=await fetch(base+'/icon-192.png');assert.equal(icon192.status,200);assert.match(icon192.headers.get('content-type'),/image\/png/);
+  const icon512=await fetch(base+'/icon-512.png');assert.equal(icon512.status,200);assert.match(icon512.headers.get('content-type'),/image\/png/);
+  const studio=await fetch(base+'/creator-studio.js');assert.equal(studio.status,200);assert.match(studio.headers.get('content-type'),/javascript/);assert.match(await studio.text(),/generateArtifact/);
   assert.equal((await fetch(base+'/server.js')).status,404);assert.equal((await fetch(base+'/quelvixa_backup.zip')).status,404);assert.equal((await fetch(base+'/scripts/check-translations.js')).status,404);
   const wrongType=await fetch(base+'/api/assistant',{method:'POST',body:'hello'});assert.equal(wrongType.status,415);assert.equal((await wrongType.json()).code,'INVALID_CONTENT_TYPE');
   const invalid=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'   '})});assert.equal(invalid.status,400);assert.equal((await invalid.json()).code,'INVALID_MESSAGE');

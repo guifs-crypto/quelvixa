@@ -1,4 +1,4 @@
-# QUELVIXA 0.4
+# QUELVIXA 0.5
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -24,10 +24,16 @@ npm test
 - Task and goal management with local browser storage
 - Real task-completion percentage
 - Local JSON backup export and import
-- Installable Progressive Web App (PWA) shell with offline access after the first successful load
+- Progressive Web App manifest with SVG and standard 192px/512px PNG icons
+- Offline app-shell cache, including the local Creator Studio
+- Local Creator Studio: exports vector SVG graphics, HTML slide decks, HTML website starters, simple web-app prototypes, and text video storyboards
 - Server-side assistant endpoint with request validation, rate limiting, timeouts and safe error codes
 - Free, Plus and Pro plan preview; paid checkout is deliberately disabled
-- Automated GitHub Actions validation and server integration tests
+- Automated translation, generator and server integration tests
+
+## Creator Studio: what it does and does not do
+
+The Creator Studio runs in the browser and does not send its title or brief to the QUELVIXA server. The image option creates a simple editable SVG graphic, not an AI photograph. The presentation, website and web-app options create standalone HTML files. The video option creates a written storyboard; it does not render an MP4 or generate video footage. These are local starter tools, not replacements for a full AI media generation service.
 
 ## Data and privacy in this prototype
 
@@ -47,7 +53,7 @@ Optional:
 
 - `AI_SYSTEM_PROMPT`: custom assistant instructions.
 
-For Render, values belong in the QUELVIXA service's Environment settings. Never put API keys in the browser, GitHub or chat messages. The adapter expects an OpenAI Chat Completions-compatible request and response. Check the provider's age requirements, region, free tier, billing and terms before any setup. A responsible adult must manage accounts or billing where required.
+For Render, values belong in the QUELVIXA service's Environment settings. Never put API keys in the browser, GitHub or chat messages. The adapter expects an OpenAI Chat Completions-compatible request and response. Check the provider's age requirements, region, free tier, billing and terms before any setup. A responsible adult must manage accounts or billing where required. No AI provider or media-generation API is configured in this version.
 
 ## Plans and payments
 
@@ -59,7 +65,7 @@ Real payments require an approved payment account, verified business and bank de
 
 This is a prototype and is **not ready for a commercial launch or app-store submission**. It has no user accounts, authentication, cloud database, cross-device sync, payment processing, AI provider credentials, native Android/iOS packages, or complete legal/privacy documentation.
 
-The PWA can be installed from a compatible browser; this is not the same as a native Play Store app. Offline mode caches the application shell only. The AI assistant still requires an internet connection and a configured provider.
+The PWA can be installed from a compatible browser; this is not the same as a native Play Store app. Offline mode caches the application shell and local Creator Studio only. The AI assistant still requires an internet connection and a configured provider.
 
 The request limit is held in server memory and resets when the process restarts. It is not production-grade abuse or spend protection. Before public production use, add authentication, durable per-user quotas, persistent cloud storage, provider spend controls, monitoring, backups, data deletion/export, security review and age-appropriate protections.
 
@@ -67,4 +73,4 @@ The Render free service may sleep after inactivity. The GitHub Pages address is 
 
 ## Security
 
-The server serves only the public application assets; source files, scripts, the ZIP backup and environment data are not public web routes. API keys must stay only in the hosting provider's secret environment settings.
+The server serves only the public application assets; source files, scripts used for tests, the ZIP backup and environment data are not public web routes. The Creator Studio browser script is an intended public app asset. API keys must stay only in the hosting provider's secret environment settings.

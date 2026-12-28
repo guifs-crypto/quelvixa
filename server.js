@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
-const PUBLIC_FILES = new Set(['index.html', 'manifest.webmanifest', 'service-worker.js', 'icon.svg']);
+const PUBLIC_FILES = new Set(['index.html','manifest.webmanifest','service-worker.js','creator-studio.js','icon.svg','icon-192.png','icon-512.png']);
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_CHARS = 4_000;
 const RATE_WINDOW_MS = 60_000;
@@ -20,7 +20,7 @@ const securityHeaders = {
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 };
 
 function sendJson(res, statusCode, payload) {
@@ -256,7 +256,8 @@ const server = http.createServer(async (req, res) => {
         '.js': 'text/javascript; charset=utf-8',
         '.json': 'application/json; charset=utf-8',
         '.webmanifest': 'application/manifest+json; charset=utf-8',
-        '.svg': 'image/svg+xml'
+        '.svg': 'image/svg+xml',
+        '.png': 'image/png'
       };
       const contentType = contentTypes[extension] || 'application/octet-stream';
       const cacheControl = requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
