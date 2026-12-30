@@ -5,7 +5,7 @@ const SCREENS = Object.freeze(['home','assistant','tasks','goals','creator','lea
 const EVENT_SET = new Set(EVENTS);
 const SCREEN_SET = new Set(SCREENS);
 const CONTROL_IDS = new Set(['installBtn','langBtn','send','addTask','enableNotifications','addGoal','studioCreate','studioDownload','exportBackup','importBackup','reset','clearUsageAnalytics','acceptRemoteAnalytics','rejectRemoteAnalytics','home','assistant','tasks','goals','creator','learning','business','settings','plans','deleteTask','deleteGoal','button']);
-const DISTINCT_ID_RE = /^qv-[a-zA-Z0-9_-]{8,100}$/;
+const DISTINCT_ID_RE = /^qv-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function normalizeEvent(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
