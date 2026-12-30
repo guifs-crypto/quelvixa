@@ -8,11 +8,17 @@ async function getFreePort(){const probe=net.createServer();await new Promise((r
 function waitForServer(child,port){return new Promise((resolve,reject)=>{let output='';const timeout=setTimeout(()=>reject(new Error('Server startup timed out. '+output)),8000);child.stdout.on('data',chunk=>{output+=chunk.toString();if(output.includes('QUELVIXA running on port '+port)){clearTimeout(timeout);resolve()}});child.stderr.on('data',chunk=>{output+=chunk.toString()});child.once('error',error=>{clearTimeout(timeout);reject(error)});child.once('exit',code=>{if(code!==null){clearTimeout(timeout);reject(new Error('Server exited early: '+code+'. '+output))}})})}
 async function main(){
  const port=await getFreePort();
- const child=spawn(process.execPath,[path.join(root,'server.js')],{cwd:root,env:{...process.env,PORT:String(port),AI_API_KEY:'',AI_API_URL:'',AI_MODEL:''},stdio:['ignore','pipe','pipe']});
+ const child=spawn(process.execPath,[path.join(root,'server.js')],{cwd:root,env:{...process.env,PORT:String(port),AI_API_KEY:'',AI_API_URL:'',AI_MODEL:'',ANALYTICS_ENABLED:'',POSTHOG_PROJECT_TOKEN:'',POSTHOG_PROJECT_ID:'',POSTHOG_PERSONAL_API_KEY:'',ADMIN_PASSWORD:''},stdio:['ignore','pipe','pipe']});
  try{
   await waitForServer(child,port);const base='http://127.0.0.1:'+port;
   const health=await fetch(base+'/healthz');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',service:'QUELVIXA'});
   const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);assert.match(await page.text(),/QUELVIXA/);
+  const adminPage=await fetch(base+'/admin');assert.equal(adminPage.status,200);const adminHtml=await adminPage.text();assert.match(adminHtml,/PAINEL PRIVADO DE ADMINISTRAÇÃO/);assert.match(adminHtml,/noindex,nofollow/);
+  const adminData=await fetch(base+'/api/admin/analytics');assert.equal(adminData.status,401);assert.equal((await adminData.json()).code,'ADMIN_AUTH_REQUIRED');
+  const adminLogin=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'test-password-that-is-not-configured'})});assert.equal(adminLogin.status,503);assert.equal((await adminLogin.json()).code,'ADMIN_NOT_CONFIGURED');
+  const validAnalytics={event:'screen_view',screen:'home',distinctId:'qv-test-device-1234567'};
+  const disabledAnalytics=await fetch(base+'/api/analytics/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(validAnalytics)});assert.equal(disabledAnalytics.status,503);assert.equal((await disabledAnalytics.json()).code,'ANALYTICS_NOT_CONFIGURED');
+  const invalidAnalytics=await fetch(base+'/api/analytics/ingest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...validAnalytics,event:'private text supplied by user'})});assert.equal(invalidAnalytics.status,400);assert.equal((await invalidAnalytics.json()).code,'INVALID_ANALYTICS_EVENT');
   const manifest=await fetch(base+'/manifest.webmanifest');assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/manifest\+json/);
   const icon=await fetch(base+'/icon.svg');assert.equal(icon.status,200);assert.match(icon.headers.get('content-type'),/image\/svg\+xml/);
   const icon192=await fetch(base+'/icon-192.png');assert.equal(icon192.status,200);assert.match(icon192.headers.get('content-type'),/image\/png/);
@@ -25,7 +31,7 @@ async function main(){
   const oversized=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'a'.repeat(13000)})});assert.equal(oversized.status,413);assert.equal((await oversized.json()).code,'REQUEST_TOO_LARGE');
   for(let i=0;i<7;i++){const response=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Hello '+i})});assert.equal(response.status,503);assert.equal((await response.json()).code,'AI_API_KEY_MISSING')}
   const limited=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'One message too many'})});assert.equal(limited.status,429);assert.equal((await limited.json()).code,'RATE_LIMITED');
-  console.log('QUELVIXA server integration tests passed: health, PWA/reminder/analytics assets, private file blocking, validation, body limit, no-key behavior and rate limiting.');
+  console.log('QUELVIXA server integration tests passed: health, PWA/admin/reminder/analytics assets, private API authentication, disabled-by-default analytics, event validation, private file blocking, body limits, no-key behavior and rate limiting.');
  }finally{child.kill('SIGTERM')}
 }
 main().catch(error=>{console.error('QUELVIXA server integration tests failed:',error);process.exitCode=1});
