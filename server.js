@@ -17,6 +17,7 @@ const PROVIDER_TIMEOUT_MS = 45_000;
 const requestBuckets = new Map();
 const adminSessions = new Map();
 const analyticsRateBuckets = new Map();
+const analyticsSourceBuckets = new Map();
 const adminLoginBuckets = new Map();
 const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 let analyticsCache = null;
@@ -289,8 +290,12 @@ function getPostHogQueryConfig() {
   return { ...capture, projectId, personalKey };
 }
 
-function isAnalyticsRateLimited(distinctId) {
+function isAnalyticsRateLimited(req, distinctId) {
   const now = Date.now();
+  const address = getClientAddress(req);
+  const sourceRecent = (analyticsSourceBuckets.get(address) || []).filter(time => now - time < RATE_WINDOW_MS);
+  if (sourceRecent.length >= 300) { analyticsSourceBuckets.set(address, sourceRecent); return true; }
+  sourceRecent.push(now); analyticsSourceBuckets.set(address, sourceRecent);
   const recent = (analyticsRateBuckets.get(distinctId) || []).filter(time => now - time < RATE_WINDOW_MS);
   if (recent.length >= 120) { analyticsRateBuckets.set(distinctId, recent); return true; }
   recent.push(now); analyticsRateBuckets.set(distinctId, recent);
@@ -309,7 +314,7 @@ async function handleAnalyticsIngest(req, res) {
   try { data = await readJsonBody(req); } catch (error) { return sendJson(res, error.statusCode || 400, { code: error.appCode || 'INVALID_JSON' }); }
   const event = analyticsCore.normalizeEvent(data);
   if (!event) return sendJson(res, 400, { code: 'INVALID_ANALYTICS_EVENT' });
-  if (isAnalyticsRateLimited(event.distinctId)) return sendJson(res, 429, { code: 'ANALYTICS_RATE_LIMITED' });
+  if (isAnalyticsRateLimited(req, event.distinctId)) return sendJson(res, 429, { code: 'ANALYTICS_RATE_LIMITED' });
   const config = getPostHogCaptureConfig();
   if (!config) return sendJson(res, 503, { code: 'ANALYTICS_NOT_CONFIGURED' });
   const controller = new AbortController();
