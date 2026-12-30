@@ -13,7 +13,7 @@ async function main(){
   await waitForServer(child,port);const base='http://127.0.0.1:'+port;
   const health=await fetch(base+'/healthz');assert.equal(health.status,200);assert.deepEqual(await health.json(),{status:'ok',service:'QUELVIXA'});
   const page=await fetch(base+'/');assert.equal(page.status,200);assert.match(page.headers.get('content-type'),/text\/html/);assert.match(await page.text(),/QUELVIXA/);
-  const adminPage=await fetch(base+'/admin');assert.equal(adminPage.status,200);const adminHtml=await adminPage.text();assert.match(adminHtml,/PAINEL PRIVADO DE ADMINISTRAÇÃO/);assert.match(adminHtml,/noindex,nofollow/);
+  const adminPage=await fetch(base+'/admin');assert.equal(adminPage.status,200);const adminHtml=await adminPage.text();assert.match(adminHtml,/PAINEL PRIVADO DE ADMINISTRAÇÃO/);assert.match(adminHtml,/noindex,nofollow/);assert.equal(adminPage.headers.get('cache-control'),'no-store');
   const adminData=await fetch(base+'/api/admin/analytics');assert.equal(adminData.status,401);assert.equal((await adminData.json()).code,'ADMIN_AUTH_REQUIRED');
   const adminLogin=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:'test-password-that-is-not-configured'})});assert.equal(adminLogin.status,503);assert.equal((await adminLogin.json()).code,'ADMIN_NOT_CONFIGURED');
   const validAnalytics={event:'screen_view',screen:'home',distinctId:'qv-test-device-1234567'};
