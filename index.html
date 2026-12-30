@@ -220,7 +220,7 @@ function saveCollections(nextTasks,nextGoals){
 };
 document.getElementById('enableNotifications').onclick=enableTaskNotifications;
 document.getElementById('taskDueAt').min=toLocalDateTimeInputValue(Date.now()+60_000);
-document.getElementById('addGoal').onclick=()=>{const input=document.getElementById('newGoal'),value=input.value.trim().slice(0,160);if(value){const next=goals.concat({text:value});if(!saveCollections(tasks,next))return;goals=next;input.value='';render();trackUsage('goal_created');showNotice('itemSaved')}};document.addEventListener('change',e=>{if(e.target.dataset.check!==undefined){const index=Number(e.target.dataset.check);if(!Number.isInteger(index)||index<0||index>=tasks.length)return;const next=tasks.map((item,i)=>i===index?{...item,done:e.target.checked}:item);if(!saveCollections(next,goals)){render();return}tasks=next;render();if(e.target.checked)trackUsage('task_completed');showNotice('itemSaved')}});document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const index=Number(b.dataset.del);if(!Number.isInteger(index)||index<0)return;if(b.dataset.kind==='task'){if(index>=tasks.length)return;const next=tasks.filter((item,i)=>i!==index);if(!saveCollections(next,goals))return;tasks=next;trackUsage('task_deleted')}else if(b.dataset.kind==='goal'){if(index>=goals.length)return;const next=goals.filter((item,i)=>i!==index);if(!saveCollections(tasks,next))return;goals=next}else return;render();showNotice('itemSaved')});
+document.getElementById('addGoal').onclick=()=>{const input=document.getElementById('newGoal'),value=input.value.trim().slice(0,160);if(value){const next=goals.concat({text:value});if(!saveCollections(tasks,next))return;goals=next;input.value='';render();trackUsage('goal_created');showNotice('itemSaved')}};document.addEventListener('change',e=>{if(e.target.dataset.check!==undefined){const index=Number(e.target.dataset.check);if(!Number.isInteger(index)||index<0||index>=tasks.length)return;const next=tasks.map((item,i)=>i===index?{...item,done:e.target.checked}:item);if(!saveCollections(next,goals)){render();return}tasks=next;render();if(e.target.checked)trackUsage('task_completed');showNotice('itemSaved')}});document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const index=Number(b.dataset.del);if(!Number.isInteger(index)||index<0)return;if(b.dataset.kind==='task'){if(index>=tasks.length)return;const next=tasks.filter((item,i)=>i!==index);if(!saveCollections(next,goals))return;tasks=next;trackUsage('task_deleted','deleteTask')}else if(b.dataset.kind==='goal'){if(index>=goals.length)return;const next=goals.filter((item,i)=>i!==index);if(!saveCollections(tasks,next))return;goals=next;trackUsage('goal_deleted','deleteGoal')}else return;render();showNotice('itemSaved')});
 document.getElementById('send').onclick = async () => {
   const p = document.getElementById('prompt');
   const v = p.value.trim();
@@ -229,6 +229,7 @@ document.getElementById('send').onclick = async () => {
 
   const c = document.getElementById('chat');
   const send = document.getElementById('send');
+  trackUsage('assistant_message_sent','send');
 
   c.textContent += '\n\n' +
     (lang === 'pt' ? 'Tu: ' : 'You: ') + v;
