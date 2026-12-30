@@ -11,6 +11,7 @@
   const MAX_AGE_MS=30*24*60*60*1000;
   const EVENTS=new Set(['screen_view','click','task_created','task_completed','task_deleted','goal_created','goal_deleted','assistant_message_sent','creator_artifact_created','creator_artifact_downloaded','notification_permission']);
   const SCREENS=new Set(['home','assistant','tasks','goals','creator','learning','business','settings','plans']);
+  const CONTROLS=new Set(['installBtn','langBtn','send','addTask','enableNotifications','addGoal','studioCreate','studioDownload','exportBackup','importBackup','reset','clearUsageAnalytics','acceptRemoteAnalytics','rejectRemoteAnalytics','home','assistant','tasks','goals','creator','learning','business','settings','plans','deleteTask','deleteGoal','button']);
   function safeGet(key){try{return globalThis.localStorage.getItem(key)}catch(error){return null}}
   function readEvents(){
     try{
@@ -47,7 +48,7 @@
     if(!EVENTS.has(event)||!SCREENS.has(screen))return false;
     try{
       const events=readEvents(),item={at:Date.now(),event:event,screen:screen};
-      if(typeof control==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(control))item.control=control;
+      if(typeof control==='string'&&CONTROLS.has(control))item.control=control;
       events.push(item);
       globalThis.localStorage.setItem(STORAGE_KEY,JSON.stringify(events.slice(-MAX_EVENTS)));
       sendRemote(item);
