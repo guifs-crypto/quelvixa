@@ -23,7 +23,7 @@
   function getConsent(){const value=safeGet(CONSENT_KEY);return value==='granted'||value==='denied'?value:'unset'}
   function setConsent(value){
     if(value!=='granted'&&value!=='denied')return false;
-    try{globalThis.localStorage.setItem(CONSENT_KEY,value);return true}catch(error){return false}
+    try{globalThis.localStorage.setItem(CONSENT_KEY,value);if(value==='denied')globalThis.localStorage.removeItem(ID_KEY);return true}catch(error){return false}
   }
   function getDistinctId(){
     try{
