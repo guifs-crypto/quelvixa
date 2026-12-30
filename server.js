@@ -263,7 +263,7 @@ function getPostHogConfig() {
   const projectId = process.env.POSTHOG_PROJECT_ID || '';
   const projectToken = process.env.POSTHOG_PROJECT_TOKEN || '';
   const personalKey = process.env.POSTHOG_PERSONAL_API_KEY || '';
-  if (!region || !/^\\d{1,12}$/.test(projectId) || !projectToken || projectToken.length > 500 || !personalKey || personalKey.length > 500) return null;
+  if (!region || !/^\d{1,12}$/.test(projectId) || !projectToken || projectToken.length > 500 || !personalKey || personalKey.length > 500) return null;
   return { region, projectId, projectToken, personalKey, captureHost: 'https://' + region + '.i.posthog.com', queryHost: 'https://' + region + '.posthog.com' };
 }
 
