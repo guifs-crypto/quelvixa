@@ -16,15 +16,21 @@ assert.equal(core.getRegion('us'),'us');
 assert.equal(core.getRegion('unknown'),null);
 
 const event=core.normalizeEvent(valid);
-const payload=core.buildCapturePayload(event,'phc_test_project_token');
-assert.equal(payload.event,'click');
-assert.equal(payload.distinct_id,valid.distinctId);
-assert.equal(payload.api_key,'phc_test_project_token');
-assert.equal(payload.properties.screen,'tasks');
-assert.equal(payload.properties.control,'addTask');
-assert.equal(payload.properties.$geoip_disable,true);
-assert.equal(payload.properties.$process_person_profile,false);
-assert.throws(()=>core.buildCapturePayload(event,''),/ANALYTICS_NOT_CONFIGURED/);
+const eventUuid='550e8400-e29b-41d4-a716-446655440000';
+const eventTime='2026-12-30T12:00:00.000Z';
+const payload=core.buildCapturePayload(event,eventUuid,eventTime);
+assert.equal(payload.created_at,eventTime);
+assert.equal(payload.batch.length,1);
+assert.equal(payload.batch[0].event,'click');
+assert.equal(payload.batch[0].uuid,eventUuid);
+assert.equal(payload.batch[0].distinct_id,valid.distinctId);
+assert.equal(payload.batch[0].timestamp,eventTime);
+assert.equal(payload.batch[0].options.process_person_profile,false);
+assert.equal(payload.batch[0].properties.screen,'tasks');
+assert.equal(payload.batch[0].properties.control,'addTask');
+assert.equal(payload.batch[0].properties.$geoip_disable,true);
+assert.equal(JSON.stringify(payload).includes('api_key'),false);
+assert.throws(()=>core.buildCapturePayload(event,'not-a-uuid',eventTime),/INVALID_ANALYTICS_EVENT/);
 
 assert.match(core.QUERIES.metrics,/uniqExactIf/);
 assert.match(core.QUERIES.daily,/GROUP BY day/);
@@ -40,4 +46,4 @@ assert.deepEqual(core.metricsFromRows([]),{
  dailyActive:0,weeklyActive:0,monthlyActive:0,events:0,pageViews:0,clicks:0,tasksCreated:0,tasksCompleted:0
 });
 
-console.log('QUELVIXA central analytics core tests passed: allow-listed event validation, pseudonymous ID format, control sanitization, EU/US region validation, PostHog payload privacy properties, fixed dashboard queries and response normalization.');
+console.log('QUELVIXA central analytics core tests passed: allow-listed event validation, pseudonymous ID format, control sanitization, EU/US region validation, PostHog Capture v1 envelope and privacy options, fixed dashboard queries and response normalization.');
