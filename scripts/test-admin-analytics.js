@@ -7,7 +7,9 @@ assert.deepEqual(core.normalizeEvent(valid),valid);
 assert.equal(core.normalizeEvent({...valid,event:'task title typed by user'}),null);
 assert.equal(core.normalizeEvent({...valid,screen:'private-notes'}),null);
 assert.equal(core.normalizeEvent({...valid,distinctId:'real-name@example.com'}),null);
-assert.equal(core.normalizeEvent({...valid,control:'My private task title'}),null);
+assert.equal(core.normalizeEvent({...valid,control:'My private task title'}).control,null);
+assert.equal(core.normalizeEvent({...valid,control:'studioCreate'}).control,'studioCreate');
+assert.equal(core.normalizeEvent({...valid,control:'privateTask123'}).control,null);
 assert.equal(core.normalizeEvent({...valid,unexpected:'private data'}).unexpected,undefined);
 
 assert.equal(core.getRegion(undefined),'eu');
