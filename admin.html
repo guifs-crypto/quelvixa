@@ -38,6 +38,12 @@ h1{font-size:clamp(25px,4vw,36px);margin:7px 0}.card h2{font-size:18px;margin:0 
       <div class="metric"><small>Cliques</small><div class="value" id="clicks">—</div></div>
       <div class="metric"><small>Tarefas criadas</small><div class="value" id="tasks">—</div></div>
       <div class="metric"><small>Tarefas concluídas</small><div class="value" id="completed">—</div></div>
+      <div class="metric"><small>Tarefas apagadas</small><div class="value" id="tasksDeleted">—</div></div>
+      <div class="metric"><small>Objetivos criados</small><div class="value" id="goalsCreated">—</div></div>
+      <div class="metric"><small>Objetivos apagados</small><div class="value" id="goalsDeleted">—</div></div>
+      <div class="metric"><small>Mensagens submetidas ao assistente</small><div class="value" id="assistantMessages">—</div></div>
+      <div class="metric"><small>Criações no Creator Studio</small><div class="value" id="studioCreated">—</div></div>
+      <div class="metric"><small>Ficheiros descarregados no Studio</small><div class="value" id="studioDownloaded">—</div></div>
     </div>
   </div>
   <div class="two">
@@ -89,7 +95,7 @@ function renderDaily(rows){
 }
 function render(data){
   const m=data.metrics||{};
-  for(const [id,key] of [['dau','dailyActive'],['wau','weeklyActive'],['mau','monthlyActive'],['events','events'],['views','pageViews'],['clicks','clicks'],['tasks','tasksCreated'],['completed','tasksCompleted']])byId(id).textContent=number(m[key]);
+  for(const [id,key] of [['dau','dailyActive'],['wau','weeklyActive'],['mau','monthlyActive'],['events','events'],['views','pageViews'],['clicks','clicks'],['tasks','tasksCreated'],['completed','tasksCompleted'],['tasksDeleted','tasksDeleted'],['goalsCreated','goalsCreated'],['goalsDeleted','goalsDeleted'],['assistantMessages','assistantMessages'],['studioCreated','studioCreated'],['studioDownloaded','studioDownloaded']])byId(id).textContent=number(m[key]);
   renderDaily(data.daily||[]);
   addRows('screens',data.screens||[],'screen','views',10);
   addRows('controls',data.controls||[],'control','clicks',15);
