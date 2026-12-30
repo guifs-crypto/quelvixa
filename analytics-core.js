@@ -4,15 +4,15 @@ const EVENTS = Object.freeze(['screen_view','click','task_created','task_complet
 const SCREENS = Object.freeze(['home','assistant','tasks','goals','creator','learning','business','settings','plans']);
 const EVENT_SET = new Set(EVENTS);
 const SCREEN_SET = new Set(SCREENS);
-const CONTROL_RE = /^[a-zA-Z0-9_-]{1,48}$/;
+const CONTROL_IDS = new Set(['installBtn','langBtn','send','addTask','enableNotifications','addGoal','studioCreate','studioDownload','exportBackup','importBackup','reset','clearUsageAnalytics','acceptRemoteAnalytics','rejectRemoteAnalytics','home','assistant','tasks','goals','creator','learning','business','settings','plans','deleteTask','deleteGoal','button']);
 const DISTINCT_ID_RE = /^qv-[a-zA-Z0-9_-]{8,100}$/;
 
 function normalizeEvent(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   if (!EVENT_SET.has(input.event) || !SCREEN_SET.has(input.screen)) return null;
   if (typeof input.distinctId !== 'string' || !DISTINCT_ID_RE.test(input.distinctId)) return null;
-  if (input.control !== undefined && input.control !== null && (typeof input.control !== 'string' || !CONTROL_RE.test(input.control))) return null;
-  return { event: input.event, screen: input.screen, distinctId: input.distinctId, control: input.control || null };
+  const control = typeof input.control === 'string' && CONTROL_IDS.has(input.control) ? input.control : null;
+  return { event: input.event, screen: input.screen, distinctId: input.distinctId, control };
 }
 
 function getRegion(value) {
@@ -64,4 +64,4 @@ function metricsFromRows(rows) {
   return output;
 }
 
-module.exports = { EVENTS, SCREENS, normalizeEvent, getRegion, buildCapturePayload, QUERIES, rowsFromQueryResponse, metricsFromRows };
+module.exports = { EVENTS, SCREENS, CONTROL_IDS, normalizeEvent, getRegion, buildCapturePayload, QUERIES, rowsFromQueryResponse, metricsFromRows };
