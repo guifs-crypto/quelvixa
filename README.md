@@ -74,7 +74,7 @@ Central collection is **off by default**. It starts only when the responsible ad
 - `POSTHOG_REGION=eu` (the default is the EU Cloud; set `us` only if the project is in the US region)
 - `POSTHOG_PROJECT_TOKEN`: the PostHog project capture token.
 - `POSTHOG_PROJECT_ID`: the numeric PostHog project ID.
-- `POSTHOG_PERSONAL_API_KEY`: a PostHog API key with only the project query-read permission needed by the dashboard.
+- `POSTHOG_PERSONAL_API_KEY`: a PostHog API key with only the `query:read` scope needed by the dashboard.
 - `ADMIN_PASSWORD`: a strong password of at least 20 characters; use 32 or more random characters.
 
 Create and manage the PostHog project under the responsible adult's account. Set the project to discard client IP data and keep GeoIP enrichment disabled. The server uses PostHog Capture API v1, sends `$geoip_disable` as an event property, and sets `options.process_person_profile=false` so events are recorded without creating person profiles. Both the browser and server accept only fixed control identifiers; unknown controls are omitted. The server rate-limits analytics per pseudonymous browser and per source address (the source address is used in memory only for abuse prevention and is not included in the PostHog event). Keep the personal API key and admin password only in Render Environment settings; never put them in GitHub, browser code, screenshots or chat. The project token (normally prefixed `phc_`) is used only by the server's event-ingestion route and is not sufficient to read analytics data. The personal API key (normally prefixed `phx_`) is used only by the private dashboard's query route and never leaves the server.
