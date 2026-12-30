@@ -25,7 +25,7 @@ npm test
 - Real task-completion percentage
 - Local JSON backup export and import, including scheduled task data
 - Task dates, times and 5/15/30-minute local reminder options with permission-based browser notifications
-- Local usage insights on this device and an optional opt-in pipeline for anonymous aggregate analytics
+- Local usage insights on this device and an optional opt-in pipeline for pseudonymous aggregate analytics
 - Private `/admin` dashboard with password-protected sessions and aggregate metrics across opted-in browsers
 - Progressive Web App manifest with SVG and standard 192px/512px PNG icons
 - Offline app-shell cache, including the local Creator Studio
@@ -62,7 +62,7 @@ For Render, values belong in the QUELVIXA service's Environment settings. Never 
 
 Task due dates and reminder choices are stored in the user's browser with the task list. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed.
 
-The Settings usage panel shows statistics from the current browser only. The optional central analytics feature is separate: it sends only allow-listed events (screen views, fixed button IDs and simple task/goal event counts) after a user explicitly opts in. It does not send task names, task text, assistant messages, passwords, form contents, email addresses or account names. Each opted-in browser receives a random pseudonymous identifier. This is not a verified account identity: one person using multiple browsers or devices may be counted more than once.
+The Settings usage panel shows statistics from the current browser only. The optional central analytics feature is separate: it sends only allow-listed events (screen views, fixed button IDs and simple task/goal event counts) after a user explicitly opts in. These records are pseudonymous, not fully anonymous, because a random browser identifier persists across visits. It does not send task names, task text, assistant messages, passwords, form contents, email addresses or account names. Each opted-in browser receives a random pseudonymous identifier. This is not a verified account identity: one person using multiple browsers or devices may be counted more than once.
 
 The private aggregate dashboard is served at `/admin`. Access requires a password configured by the responsible adult. The dashboard shows daily/weekly/monthly active pseudonymous browsers, visits, clicks, task counts, daily activity and the most-used screens and controls. The dashboard API is protected by an HttpOnly, Secure, SameSite=Strict session cookie. The browser never receives the PostHog personal API key.
 
