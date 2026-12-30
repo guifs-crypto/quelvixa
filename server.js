@@ -17,6 +17,7 @@ const PROVIDER_TIMEOUT_MS = 45_000;
 const requestBuckets = new Map();
 const adminSessions = new Map();
 const analyticsRateBuckets = new Map();
+const adminLoginBuckets = new Map();
 const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 let analyticsCache = null;
 
@@ -243,6 +244,7 @@ function constantTimeEqual(left, right) {
 }
 
 async function handleAdminLogin(req, res) {
+  if (isAdminLoginRateLimited(req)) return sendJson(res, 429, { code: 'ADMIN_RATE_LIMITED', error: 'Demasiadas tentativas. Tenta novamente mais tarde.' });
   const expected = process.env.ADMIN_PASSWORD || '';
   if (expected.length < 20) return sendJson(res, 503, { code: 'ADMIN_NOT_CONFIGURED', error: 'O acesso privado ainda não foi configurado pelo responsável da aplicação.' });
   if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) return sendJson(res, 415, { code: 'INVALID_CONTENT_TYPE', error: 'Formato de pedido inválido.' });
@@ -257,14 +259,21 @@ async function handleAdminLogin(req, res) {
   res.end(JSON.stringify({ ok: true }));
 }
 
-function getPostHogConfig() {
+function getPostHogCaptureConfig() {
   if (process.env.ANALYTICS_ENABLED !== 'true') return null;
   const region = analyticsCore.getRegion(process.env.POSTHOG_REGION || 'eu');
-  const projectId = process.env.POSTHOG_PROJECT_ID || '';
   const projectToken = process.env.POSTHOG_PROJECT_TOKEN || '';
+  if (!region || !/^phc_[A-Za-z0-9_-]{10,500}$/.test(projectToken)) return null;
+  return { region, projectToken, captureHost: 'https://' + region + '.i.posthog.com', queryHost: 'https://' + region + '.posthog.com' };
+}
+
+function getPostHogQueryConfig() {
+  const capture = getPostHogCaptureConfig();
+  if (!capture) return null;
+  const projectId = process.env.POSTHOG_PROJECT_ID || '';
   const personalKey = process.env.POSTHOG_PERSONAL_API_KEY || '';
-  if (!region || !/^\d{1,12}$/.test(projectId) || !projectToken || projectToken.length > 500 || !personalKey || personalKey.length > 500) return null;
-  return { region, projectId, projectToken, personalKey, captureHost: 'https://' + region + '.i.posthog.com', queryHost: 'https://' + region + '.posthog.com' };
+  if (!/^\d{1,12}$/.test(projectId) || !/^phx_[A-Za-z0-9_-]{10,500}$/.test(personalKey)) return null;
+  return { ...capture, projectId, personalKey };
 }
 
 function isAnalyticsRateLimited(distinctId) {
@@ -288,14 +297,20 @@ async function handleAnalyticsIngest(req, res) {
   const event = analyticsCore.normalizeEvent(data);
   if (!event) return sendJson(res, 400, { code: 'INVALID_ANALYTICS_EVENT' });
   if (isAnalyticsRateLimited(event.distinctId)) return sendJson(res, 429, { code: 'ANALYTICS_RATE_LIMITED' });
-  const config = getPostHogConfig();
+  const config = getPostHogCaptureConfig();
   if (!config) return sendJson(res, 503, { code: 'ANALYTICS_NOT_CONFIGURED' });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   if (typeof timeout.unref === 'function') timeout.unref();
   try {
-    const response = await fetch(config.captureHost + '/i/v0/e/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(analyticsCore.buildCapturePayload(event, config.projectToken)), signal: controller.signal });
+    const eventUuid = crypto.randomUUID();
+    const requestTimestamp = new Date().toISOString();
+    const response = await fetch(config.captureHost + '/i/v1/analytics/events', { method: 'POST', headers: { 'Authorization': 'Bearer ' + config.projectToken, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'QUELVIXA/0.7.0', 'PostHog-Sdk-Info': 'quelvixa-server/0.7.0', 'PostHog-Request-Id': crypto.randomUUID(), 'PostHog-Attempt': '1', 'PostHog-Request-Timestamp': requestTimestamp }, body: JSON.stringify(analyticsCore.buildCapturePayload(event, eventUuid, requestTimestamp)), signal: controller.signal });
     if (!response.ok) return sendJson(res, 502, { code: 'ANALYTICS_PROVIDER_ERROR' });
+    let result = {};
+    try { result = await response.json(); } catch (error) { return sendJson(res, 502, { code: 'ANALYTICS_PROVIDER_INVALID_RESPONSE' }); }
+    const eventResult = result && result.results && result.results[eventUuid.toLowerCase()];
+    if (!eventResult || !['ok','warning'].includes(eventResult.result)) return sendJson(res, 502, { code: 'ANALYTICS_EVENT_NOT_ACCEPTED' });
     return sendJson(res, 202, { accepted: true });
   } catch (error) {
     return sendJson(res, 502, { code: error && error.name === 'AbortError' ? 'ANALYTICS_TIMEOUT' : 'ANALYTICS_NETWORK_ERROR' });
@@ -315,7 +330,7 @@ async function queryPostHog(config, query) {
 
 async function handleAdminAnalytics(req, res) {
   if (!hasAdminSession(req)) return sendJson(res, 401, { code: 'ADMIN_AUTH_REQUIRED' });
-  const config = getPostHogConfig();
+  const config = getPostHogQueryConfig();
   if (!config) return sendJson(res, 503, { code: 'ANALYTICS_NOT_CONFIGURED', error: 'O responsável ainda precisa de configurar o PostHog e as variáveis secretas no alojamento.' });
   if (analyticsCache && analyticsCache.expiresAt > Date.now()) return sendJson(res, 200, analyticsCache.data);
   try {
