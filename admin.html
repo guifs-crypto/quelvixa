@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#081426">
+<title>QUELVIXA · Painel privado</title>
+<style>
+:root{color-scheme:dark;--bg:#081426;--panel:#101f35;--panel2:#142943;--line:#243b58;--text:#edf4ff;--muted:#9db0c9;--blue:#5c9dff;--cyan:#59d5e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#17345a 0,transparent 35%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}.brand{font-weight:850;letter-spacing:2px}.private{color:var(--cyan);font-size:12px;letter-spacing:1px}
+.card{background:rgba(16,31,53,.94);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}.muted{color:var(--muted);line-height:1.55}.hidden{display:none!important}
+input,button{font:inherit}input{display:block;width:100%;margin:12px 0;padding:13px;border-radius:10px;border:1px solid var(--line);background:#09172a;color:white}button{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2);color:white;cursor:pointer}button.primary{background:linear-gradient(120deg,#397fe5,#29b8c8);border:0;font-weight:700}
+.status{min-height:1.4em;color:var(--cyan);font-size:13px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{background:#0b1a2e;border:1px solid var(--line);border-radius:13px;padding:16px}.metric small{display:block;color:var(--muted)}.value{font-size:28px;font-weight:850;margin-top:8px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.bar-row{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:10px;margin:10px 0;font-size:13px}.bar{height:10px;background:#1a304c;border-radius:10px;overflow:hidden}.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:10px}.table-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.table-row:last-child{border:0}.table-row span:first-child{overflow-wrap:anywhere;color:var(--muted)}.table-row strong{font-variant-numeric:tabular-nums}
+h1{font-size:clamp(25px,4vw,36px);margin:7px 0}.card h2{font-size:18px;margin:0 0 12px}.top-actions{display:flex;align-items:center;gap:8px}
+@media(max-width:760px){main{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div><div class="brand">QUELVIXA</div><div class="private">PAINEL PRIVADO DE ADMINISTRAÇÃO</div></div><div class="top-actions"><button id="refresh" class="hidden" type="button">Atualizar</button><button id="logout" class="hidden" type="button">Terminar sessão</button></div></header>
+<section id="login" class="card">
+  <h1>Acesso privado</h1>
+  <p class="muted">Este painel reúne estatísticas agregadas de utilização. Não mostra nomes, palavras-passe nem o conteúdo das tarefas.</p>
+  <form id="loginForm"><label for="password">Palavra-passe de administração</label><input id="password" type="password" autocomplete="current-password" maxlength="256" required><button class="primary" type="submit">Entrar</button></form>
+  <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+</section>
+<section id="dashboard" class="hidden">
+  <div class="card"><h1>Visão geral</h1><p class="muted">Dados de todos os utilizadores que aceitaram partilhar estatísticas anónimas. Período: últimos 30 dias. Utilizadores únicos são identificadores aleatórios por navegador, não contas verificadas.</p><p id="updated" class="muted"></p><p id="dashboardStatus" class="status" role="status" aria-live="polite"></p>
+    <div class="grid">
+      <div class="metric"><small>Ativos nas últimas 24 h</small><div class="value" id="dau">—</div></div>
+      <div class="metric"><small>Ativos nos últimos 7 dias</small><div class="value" id="wau">—</div></div>
+      <div class="metric"><small>Ativos nos últimos 30 dias</small><div class="value" id="mau">—</div></div>
+      <div class="metric"><small>Eventos recebidos</small><div class="value" id="events">—</div></div>
+      <div class="metric"><small>Visitas a áreas</small><div class="value" id="views">—</div></div>
+      <div class="metric"><small>Cliques</small><div class="value" id="clicks">—</div></div>
+      <div class="metric"><small>Tarefas criadas</small><div class="value" id="tasks">—</div></div>
+      <div class="metric"><small>Tarefas concluídas</small><div class="value" id="completed">—</div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Utilizadores ativos por dia</h2><p class="muted">Cada barra representa identificadores anónimos únicos nesse dia.</p><div id="daily"></div></div>
+    <div class="card"><h2>Áreas mais utilizadas</h2><div id="screens"></div></div>
+  </div>
+  <div class="card"><h2>Botões mais utilizados</h2><div id="controls"></div></div>
+  <p class="muted">As estatísticas só começam a chegar depois de o PostHog e o acesso privado estarem configurados e cada utilizador aceitar a recolha opcional.</p>
+</section>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const number=value=>new Intl.NumberFormat('pt-PT').format(Number(value)||0);
+async function request(url,options){
+  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options&&options.headers||{})}});
+  let data={};try{data=await response.json()}catch(error){}
+  if(!response.ok){const e=new Error(data.error||'Não foi possível concluir o pedido.');e.status=response.status;e.code=data.code;throw e}
+  return data;
+}
+function showLogin(message){
+  byId('login').classList.remove('hidden');byId('dashboard').classList.add('hidden');
+  byId('refresh').classList.add('hidden');byId('logout').classList.add('hidden');
+  byId('loginStatus').textContent=message||'';
+}
+function addRows(target,rows,firstKey,secondKey,maximum){
+  const node=byId(target);node.replaceChildren();
+  if(!rows.length){node.textContent='Ainda sem dados.';return}
+  const max=Math.max(1,...rows.map(row=>Number(row[secondKey])||0));
+  rows.slice(0,maximum||12).forEach(row=>{
+    const wrap=document.createElement('div');wrap.className='table-row';
+    const name=document.createElement('span');name.textContent=String(row[firstKey]||'—');
+    const value=document.createElement('strong');value.textContent=number(row[secondKey]);
+    wrap.append(name,value);node.appendChild(wrap);
+  });
+}
+function renderDaily(rows){
+  const node=byId('daily');node.replaceChildren();
+  const recent=rows.slice(-14),max=Math.max(1,...recent.map(row=>row.users));
+  recent.forEach(row=>{
+    const wrap=document.createElement('div');wrap.className='bar-row';
+    const label=document.createElement('span');label.textContent=String(row.day).slice(5);
+    const bar=document.createElement('div');bar.className='bar';
+    const fill=document.createElement('span');fill.style.width=Math.max(0,Math.min(100,row.users/max*100))+'%';bar.appendChild(fill);
+    const value=document.createElement('strong');value.textContent=number(row.users);
+    wrap.append(label,bar,value);node.appendChild(wrap);
+  });
+  if(!recent.length)node.textContent='Ainda sem dados.';
+}
+function render(data){
+  const m=data.metrics||{};
+  for(const [id,key] of [['dau','dailyActive'],['wau','weeklyActive'],['mau','monthlyActive'],['events','events'],['views','pageViews'],['clicks','clicks'],['tasks','tasksCreated'],['completed','tasksCompleted']])byId(id).textContent=number(m[key]);
+  renderDaily(data.daily||[]);
+  addRows('screens',data.screens||[],'screen','views',10);
+  addRows('controls',data.controls||[],'control','clicks',15);
+  byId('updated').textContent='Última atualização: '+new Date(data.updatedAt||Date.now()).toLocaleString('pt-PT');
+  byId('dashboardStatus').textContent='';
+}
+async function loadDashboard(){
+  try{
+    const data=await request('/api/admin/analytics');
+    byId('login').classList.add('hidden');byId('dashboard').classList.remove('hidden');
+    byId('refresh').classList.remove('hidden');byId('logout').classList.remove('hidden');
+    render(data);
+  }catch(error){
+    if(error.status===401){showLogin('Inicia sessão para consultar o painel.');return}
+    if(error.code==='ANALYTICS_NOT_CONFIGURED'){
+      byId('login').classList.add('hidden');byId('dashboard').classList.remove('hidden');
+      byId('refresh').classList.remove('hidden');byId('logout').classList.remove('hidden');
+      byId('dashboardStatus').textContent=error.message;return;
+    }
+    byId('dashboardStatus').textContent=error.message;
+  }
+}
+byId('loginForm').addEventListener('submit',async event=>{
+  event.preventDefault();byId('loginStatus').textContent='A verificar…';
+  try{await request('/api/admin/login',{method:'POST',body:JSON.stringify({password:byId('password').value})});byId('password').value='';await loadDashboard()}
+  catch(error){byId('loginStatus').textContent=error.message}
+});
+byId('refresh').addEventListener('click',loadDashboard);
+byId('logout').addEventListener('click',async()=>{try{await request('/api/admin/logout',{method:'POST',body:'{}'})}catch(error){}showLogin('Sessão terminada.')});
+loadDashboard();
+</script>
+</body>
+</html>
