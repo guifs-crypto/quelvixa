@@ -237,6 +237,19 @@ function hasAdminSession(req) {
   return true;
 }
 
+function createUuidV7() {
+  const bytes = crypto.randomBytes(16);
+  let timestamp = BigInt(Date.now());
+  for (let index = 5; index >= 0; index--) {
+    bytes[index] = Number(timestamp & 255n);
+    timestamp >>= 8n;
+  }
+  bytes[6] = (bytes[6] & 15) | 112;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = bytes.toString('hex');
+  return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+}
+
 function constantTimeEqual(left, right) {
   const a = Buffer.from(String(left));
   const b = Buffer.from(String(right));
@@ -303,7 +316,7 @@ async function handleAnalyticsIngest(req, res) {
   const timeout = setTimeout(() => controller.abort(), 8000);
   if (typeof timeout.unref === 'function') timeout.unref();
   try {
-    const eventUuid = crypto.randomUUID();
+    const eventUuid = createUuidV7();
     const requestTimestamp = new Date().toISOString();
     const response = await fetch(config.captureHost + '/i/v1/analytics/events', { method: 'POST', headers: { 'Authorization': 'Bearer ' + config.projectToken, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'QUELVIXA/0.7.0', 'PostHog-Sdk-Info': 'quelvixa-server/0.7.0', 'PostHog-Request-Id': crypto.randomUUID(), 'PostHog-Attempt': '1', 'PostHog-Request-Timestamp': requestTimestamp }, body: JSON.stringify(analyticsCore.buildCapturePayload(event, eventUuid, requestTimestamp)), signal: controller.signal });
     if (!response.ok) return sendJson(res, 502, { code: 'ANALYTICS_PROVIDER_ERROR' });
