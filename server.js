@@ -296,6 +296,12 @@ function isAnalyticsRateLimited(req, distinctId) {
   const sourceRecent = (analyticsSourceBuckets.get(address) || []).filter(time => now - time < RATE_WINDOW_MS);
   if (sourceRecent.length >= 300) { analyticsSourceBuckets.set(address, sourceRecent); return true; }
   sourceRecent.push(now); analyticsSourceBuckets.set(address, sourceRecent);
+  if (analyticsSourceBuckets.size > 5_000) {
+    for (const [key, timestamps] of analyticsSourceBuckets) {
+      if (!timestamps.some(time => now - time < RATE_WINDOW_MS)) analyticsSourceBuckets.delete(key);
+      if (analyticsSourceBuckets.size <= 4_000) break;
+    }
+  }
   const recent = (analyticsRateBuckets.get(distinctId) || []).filter(time => now - time < RATE_WINDOW_MS);
   if (recent.length >= 120) { analyticsRateBuckets.set(distinctId, recent); return true; }
   recent.push(now); analyticsRateBuckets.set(distinctId, recent);
