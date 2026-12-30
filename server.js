@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
-const PUBLIC_FILES = new Set(['index.html','manifest.webmanifest','service-worker.js','creator-studio.js','icon.svg','icon-192.png','icon-512.png']);
+const PUBLIC_FILES = new Set(['index.html','manifest.webmanifest','service-worker.js','creator-studio.js','task-reminders.js','usage-analytics.js','icon.svg','icon-192.png','icon-512.png']);
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_CHARS = 4_000;
 const RATE_WINDOW_MS = 60_000;
