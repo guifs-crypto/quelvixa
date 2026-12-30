@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const errors = [];
+const adminPath=path.join(root,'admin.html'),corePath=path.join(root,'analytics-core.js');
 const match = html.match(/const translations=(\{[\s\S]*?\});\s*function safeReadLanguage/);
 if (!match) { console.error('FAIL: translations object not found.'); process.exit(1); }
 let translations;
@@ -38,8 +39,10 @@ if(!html.includes("navigator.serviceWorker.register('/service-worker.js')"))erro
 if(!html.includes('src="/creator-studio.js"'))errors.push('Creator Studio script is not loaded by the app.');
 if(fs.existsSync(workerPath)&&!fs.readFileSync(workerPath,'utf8').includes('/creator-studio.js'))errors.push('Creator Studio script is not included in the offline app shell.');
 if(!html.includes('id="exportBackup"')||!html.includes('id="importBackup"'))errors.push('Backup export/import controls are missing.');
-for(const required of ['taskDueAt','taskReminder','enableNotifications','notificationStatus','usageAnalyticsPanel','clearUsageAnalytics'])if(!html.includes('id="'+required+'"'))errors.push('Missing reminder or local analytics UI: '+required);
+for(const required of ['taskDueAt','taskReminder','enableNotifications','notificationStatus','usageAnalyticsPanel','clearUsageAnalytics','centralAnalyticsConsent','acceptRemoteAnalytics','rejectRemoteAnalytics','analyticsConsentStatus'])if(!html.includes('id="'+required+'"'))errors.push('Missing reminder or local analytics UI: '+required);
 if(!html.includes('src="/task-reminders.js"')||!html.includes('src="/usage-analytics.js"'))errors.push('Reminder or usage analytics script is not loaded.');
+if(!fs.existsSync(corePath))errors.push('Central analytics core is missing.');else try{new vm.Script(fs.readFileSync(corePath,'utf8'),{filename:'analytics-core.js'})}catch(error){errors.push('Central analytics core syntax error: '+error.message)}
+if(!fs.existsSync(adminPath))errors.push('Private admin dashboard is missing.');else{const admin=fs.readFileSync(adminPath,'utf8');if(!admin.includes('id="loginForm"')||!admin.includes("/api/admin/analytics")||!admin.includes('noindex,nofollow'))errors.push('Private admin dashboard login or API controls are incomplete.');for(const [i,script] of [...admin.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].entries())try{new vm.Script(script[1],{filename:'admin-inline-'+i+'.js'})}catch(error){errors.push('Admin dashboard script syntax error: '+error.message)}}
 if(fs.existsSync(workerPath)&&(!fs.readFileSync(workerPath,'utf8').includes('/task-reminders.js')||!fs.readFileSync(workerPath,'utf8').includes('/usage-analytics.js')))errors.push('Offline app shell does not include reminder and analytics scripts.');
 if(!html.includes("localStorage.setItem('nx_tasks'")||!html.includes("localStorage.setItem('nx_goals'"))errors.push('Existing local storage keys were not preserved.');
 if(!html.includes('id="completionRate"'))errors.push('Task completion percentage is missing.');
