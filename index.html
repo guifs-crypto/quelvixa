@@ -340,7 +340,7 @@ trackUsage('screen_view');
 updateNotificationStatus();
 window.addEventListener('focus',scheduleTaskReminders);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleTaskReminders()});
-document.addEventListener('click',event=>{const button=event.target.closest('button');if(button)trackUsage('click',button.id||button.dataset.page||button.dataset.go||'button')});
+document.addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;const control=button.id||button.dataset.page||button.dataset.go||(button.dataset.del!==undefined?(button.dataset.kind==='task'?'deleteTask':'deleteGoal'):'button');trackUsage('click',control)});
 document.getElementById('clearUsageAnalytics').onclick=()=>{if(!confirm(t('usageClearConfirm')))return;window.QUELVIXA_ANALYTICS.clear();renderUsagePanel();showNotice('usageCleared')};
 document.getElementById('acceptRemoteAnalytics').onclick=()=>{if(window.QUELVIXA_ANALYTICS.setConsent('granted')){updateAnalyticsConsentStatus();showNotice('analyticsConsentUpdated')}};
 document.getElementById('rejectRemoteAnalytics').onclick=()=>{if(window.QUELVIXA_ANALYTICS.setConsent('denied')){updateAnalyticsConsentStatus();showNotice('analyticsConsentUpdated')}};
