@@ -51,6 +51,10 @@ const disabled=html.match(/<button[^>]*disabled[^>]*data-i="planUnavailable"[^>]
 if(disabled.length!==2)errors.push('Paid checkout buttons must remain disabled.');
 if(html.includes('process.env.AI_API_KEY')||/sk_(?:live|test)_[A-Za-z0-9]+/.test(html))errors.push('A real secret appears in client-side HTML.');
 if(html.includes('NEXORA'))errors.push('Old NEXORA branding remains in index.html.');
+for(const required of ['dau','wau','mau','events','views','clicks','tasks','completed','tasksDeleted','goalsCreated','goalsDeleted','assistantMessages','studioCreated','studioDownloaded'])if(!fs.existsSync(adminPath)||!fs.readFileSync(adminPath,'utf8').includes('id="'+required+'"'))errors.push('Missing private dashboard metric: '+required);
+if(!html.includes("setConsent('granted')")||!html.includes("setConsent('denied')"))errors.push('Optional analytics consent controls are not wired.');
+if(!fs.readFileSync(workerPath,'utf8').includes("url.pathname === '/admin'"))errors.push('Private admin page must not be cached offline.');
+if(!fs.readFileSync(path.join(root,'server.js'),'utf8').includes("ANALYTICS_ENABLED !== 'true'"))errors.push('Central analytics must remain disabled until explicitly enabled by the service owner.');
 if(errors.length){console.error('QUELVIXA checks failed:');errors.forEach(error=>console.error('- '+error));process.exit(1)}
 const keys=new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(m=>m[1]).concat([...html.matchAll(/data-ph="([^"]+)"/g)].map(m=>m[1]),[...html.matchAll(/data-aria="([^"]+)"/g)].map(m=>m[1])));
 console.log('QUELVIXA checks passed. Both languages cover '+keys.size+' dynamic UI keys.');
