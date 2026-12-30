@@ -20,11 +20,26 @@ function getRegion(value) {
   return region === 'eu' || region === 'us' ? region : null;
 }
 
-function buildCapturePayload(event, projectToken) {
-  if (!event || typeof projectToken !== 'string' || !projectToken.trim()) throw new Error('ANALYTICS_NOT_CONFIGURED');
-  const properties = { screen: event.screen, '$geoip_disable': true, '$process_person_profile': false };
+function buildCapturePayload(event, eventUuid, timestamp) {
+  if (!event || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(eventUuid || ''))) {
+    throw new Error('INVALID_ANALYTICS_EVENT');
+  }
+  const createdAt = typeof timestamp === 'string' && Number.isFinite(Date.parse(timestamp))
+    ? new Date(timestamp).toISOString()
+    : new Date().toISOString();
+  const properties = { screen: event.screen, '$geoip_disable': true };
   if (event.control) properties.control = event.control;
-  return { api_key: projectToken, event: event.event, distinct_id: event.distinctId, properties };
+  return {
+    created_at: createdAt,
+    batch: [{
+      event: event.event,
+      uuid: String(eventUuid).toLowerCase(),
+      distinct_id: event.distinctId,
+      timestamp: createdAt,
+      options: { process_person_profile: false },
+      properties
+    }]
+  };
 }
 
 const QUERIES = Object.freeze({
