@@ -18,6 +18,8 @@ Run the dependency-free validation and server integration tests:
 npm test
 ```
 
+A release candidate must pass the complete `npm test` command in Node.js before it is merged or deployed. Syntax checks or isolated test-harness runs are useful diagnostics, but they do not replace this release gate.
+
 ## Included
 
 - Responsive dashboard and Portuguese/English interface
