@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const core=require('../analytics-core.js');
 
-const valid={event:'click',screen:'tasks',distinctId:'qv-device-1234567890',control:'addTask'};
+const valid={event:'click',screen:'tasks',distinctId:'qv-550e8400-e29b-41d4-a716-446655440000',control:'addTask'};
 assert.deepEqual(core.normalizeEvent(valid),valid);
 assert.equal(core.normalizeEvent({...valid,event:'task title typed by user'}),null);
 assert.equal(core.normalizeEvent({...valid,screen:'private-notes'}),null);
