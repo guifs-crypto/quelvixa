@@ -413,7 +413,7 @@ const server = http.createServer(async (req, res) => {
         '.png': 'image/png'
       };
       const contentType = contentTypes[extension] || 'application/octet-stream';
-      const cacheControl = requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
+      const cacheControl = requested === 'admin.html' ? 'no-store' : requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
       res.writeHead(200, { ...securityHeaders, 'Content-Type': contentType, 'Cache-Control': cacheControl });
       if (req.method === 'HEAD') return res.end();
       return res.end(content);
