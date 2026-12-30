@@ -258,6 +258,7 @@ async function handleAdminLogin(req, res) {
 }
 
 function getPostHogConfig() {
+  if (process.env.ANALYTICS_ENABLED !== 'true') return null;
   const region = analyticsCore.getRegion(process.env.POSTHOG_REGION || 'eu');
   const projectId = process.env.POSTHOG_PROJECT_ID || '';
   const projectToken = process.env.POSTHOG_PROJECT_TOKEN || '';
