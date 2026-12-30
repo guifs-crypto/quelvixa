@@ -1,4 +1,4 @@
-# QUELVIXA 0.5.1
+# QUELVIXA 0.6.0
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -23,7 +23,9 @@ npm test
 - Responsive dashboard and Portuguese/English interface
 - Task and goal management with local browser storage
 - Real task-completion percentage
-- Local JSON backup export and import
+- Local JSON backup export and import, including scheduled task data
+- Task dates, times and 5/15/30-minute local reminder options with permission-based browser notifications
+- Local-only usage insights for this device (screen visits and fixed button IDs; no user text or IP collection)
 - Progressive Web App manifest with SVG and standard 192px/512px PNG icons
 - Offline app-shell cache, including the local Creator Studio
 - Local Creator Studio: exports vector SVG graphics, HTML slide decks, HTML website starters, simple web-app prototypes, and text video storyboards
@@ -54,6 +56,14 @@ Optional:
 - `AI_SYSTEM_PROMPT`: custom assistant instructions.
 
 For Render, values belong in the QUELVIXA service's Environment settings. Never put API keys in the browser, GitHub or chat messages. The adapter expects an OpenAI Chat Completions-compatible request and response. Check the provider's age requirements, region, free tier, billing and terms before any setup. A responsible adult must manage accounts or billing where required. No AI provider or media-generation API is configured in this version.
+
+## Task reminders and usage analytics
+
+Task due dates and reminder choices are stored in the user's browser with the task list. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not yet send Web Push notifications while the app is closed.
+
+The Settings usage panel shows statistics from the current browser only. It stores a limited rolling list of screen views and fixed control IDs in local storage. It does not collect task titles, free-form text, IP addresses, account identities or send analytics events to a third party. It is not a company-wide dashboard and does not show activity from other users or devices.
+
+For aggregate analytics across real users, the project still needs a parent-managed Google Analytics 4 property (or another approved analytics service), a measurement ID, a consent interface and a reviewed privacy notice. Do not enable external tracking until the data controller, purposes, retention, legal basis, user rights and applicable consent requirements have been checked. Google documents consent states and consent updates for Analytics tags: https://developers.google.com/tag-platform/security/guides/consent. Google Analytics custom events can capture specific controls and feature actions: https://support.google.com/analytics/answer/12229021.
 
 ## Plans and payments
 
