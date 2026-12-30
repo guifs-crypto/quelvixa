@@ -28,11 +28,22 @@
   }
   function getDistinctId(){
     try{
+      const valid=/^qv-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const existing=globalThis.localStorage.getItem(ID_KEY);
-      if(typeof existing==='string'&&/^qv-[a-zA-Z0-9_-]{8,100}$/.test(existing))return existing;
-      let id='';
-      if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')id='qv-'+globalThis.crypto.randomUUID();
-      else id='qv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);
+      if(typeof existing==='string'&&valid.test(existing))return existing;
+      const cryptoApi=globalThis.crypto;
+      if(!cryptoApi)return null;
+      let uuid='';
+      if(typeof cryptoApi.randomUUID==='function'){
+        uuid=cryptoApi.randomUUID();
+      }else if(typeof cryptoApi.getRandomValues==='function'){
+        const bytes=new Uint8Array(16);cryptoApi.getRandomValues(bytes);
+        bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+        const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+        uuid=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+      }else return null;
+      const id='qv-'+uuid.toLowerCase();
+      if(!valid.test(id))return null;
       globalThis.localStorage.setItem(ID_KEY,id);
       return id;
     }catch(error){return null}
