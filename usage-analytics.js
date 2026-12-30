@@ -9,7 +9,7 @@
   const ID_KEY='qv_analytics_device_id_v1';
   const MAX_EVENTS=500;
   const MAX_AGE_MS=30*24*60*60*1000;
-  const EVENTS=new Set(['screen_view','click','task_created','task_completed','task_deleted','goal_created','notification_permission']);
+  const EVENTS=new Set(['screen_view','click','task_created','task_completed','task_deleted','goal_created','goal_deleted','assistant_message_sent','creator_artifact_created','creator_artifact_downloaded','notification_permission']);
   const SCREENS=new Set(['home','assistant','tasks','goals','creator','learning','business','settings','plans']);
   function safeGet(key){try{return globalThis.localStorage.getItem(key)}catch(error){return null}}
   function readEvents(){
