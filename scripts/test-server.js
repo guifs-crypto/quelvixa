@@ -18,13 +18,14 @@ async function main(){
   const icon192=await fetch(base+'/icon-192.png');assert.equal(icon192.status,200);assert.match(icon192.headers.get('content-type'),/image\/png/);
   const icon512=await fetch(base+'/icon-512.png');assert.equal(icon512.status,200);assert.match(icon512.headers.get('content-type'),/image\/png/);
   const studio=await fetch(base+'/creator-studio.js');assert.equal(studio.status,200);assert.match(studio.headers.get('content-type'),/javascript/);assert.match(await studio.text(),/generateArtifact/);
+  for(const asset of ['/task-reminders.js','/usage-analytics.js']){const response=await fetch(base+asset);assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/javascript/)}
   assert.equal((await fetch(base+'/server.js')).status,404);assert.equal((await fetch(base+'/quelvixa_backup.zip')).status,404);assert.equal((await fetch(base+'/scripts/check-translations.js')).status,404);
   const wrongType=await fetch(base+'/api/assistant',{method:'POST',body:'hello'});assert.equal(wrongType.status,415);assert.equal((await wrongType.json()).code,'INVALID_CONTENT_TYPE');
   const invalid=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'   '})});assert.equal(invalid.status,400);assert.equal((await invalid.json()).code,'INVALID_MESSAGE');
   const oversized=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'a'.repeat(13000)})});assert.equal(oversized.status,413);assert.equal((await oversized.json()).code,'REQUEST_TOO_LARGE');
   for(let i=0;i<7;i++){const response=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Hello '+i})});assert.equal(response.status,503);assert.equal((await response.json()).code,'AI_API_KEY_MISSING')}
   const limited=await fetch(base+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'One message too many'})});assert.equal(limited.status,429);assert.equal((await limited.json()).code,'RATE_LIMITED');
-  console.log('QUELVIXA server integration tests passed: health, PWA assets, private file blocking, validation, body limit, no-key behavior and rate limiting.');
+  console.log('QUELVIXA server integration tests passed: health, PWA/reminder/analytics assets, private file blocking, validation, body limit, no-key behavior and rate limiting.');
  }finally{child.kill('SIGTERM')}
 }
 main().catch(error=>{console.error('QUELVIXA server integration tests failed:',error);process.exitCode=1});
