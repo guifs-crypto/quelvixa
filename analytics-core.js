@@ -1,0 +1,52 @@
+'use strict';
+
+const EVENTS = Object.freeze(['screen_view','click','task_created','task_completed','task_deleted','goal_created','notification_permission']);
+const SCREENS = Object.freeze(['home','assistant','tasks','goals','creator','learning','business','settings','plans']);
+const EVENT_SET = new Set(EVENTS);
+const SCREEN_SET = new Set(SCREENS);
+const CONTROL_RE = /^[a-zA-Z0-9_-]{1,48}$/;
+const DISTINCT_ID_RE = /^qv-[a-zA-Z0-9_-]{8,100}$/;
+
+function normalizeEvent(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  if (!EVENT_SET.has(input.event) || !SCREEN_SET.has(input.screen)) return null;
+  if (typeof input.distinctId !== 'string' || !DISTINCT_ID_RE.test(input.distinctId)) return null;
+  if (input.control !== undefined && input.control !== null && (typeof input.control !== 'string' || !CONTROL_RE.test(input.control))) return null;
+  return { event: input.event, screen: input.screen, distinctId: input.distinctId, control: input.control || null };
+}
+
+function getRegion(value) {
+  const region = String(value || 'eu').toLowerCase();
+  return region === 'eu' || region === 'us' ? region : null;
+}
+
+function buildCapturePayload(event, projectToken) {
+  if (!event || typeof projectToken !== 'string' || !projectToken.trim()) throw new Error('ANALYTICS_NOT_CONFIGURED');
+  const properties = { screen: event.screen, '$geoip_disable': true, '$process_person_profile': false };
+  if (event.control) properties.control = event.control;
+  return { api_key: projectToken, event: event.event, distinct_id: event.distinctId, properties };
+}
+
+const QUERIES = Object.freeze({
+  metrics: "SELECT uniqExactIf(distinct_id, timestamp >= now() - INTERVAL 1 DAY) AS daily_active, uniqExactIf(distinct_id, timestamp >= now() - INTERVAL 7 DAY) AS weekly_active, uniqExact(distinct_id) AS monthly_active, count() AS events, countIf(event = 'screen_view') AS page_views, countIf(event = 'click') AS clicks, countIf(event = 'task_created') AS tasks_created, countIf(event = 'task_completed') AS tasks_completed FROM events WHERE timestamp >= now() - INTERVAL 30 DAY AND event IN ('screen_view','click','task_created','task_completed','task_deleted','goal_created','notification_permission')",
+  daily: "SELECT toDate(timestamp) AS day, uniqExact(distinct_id) AS users, count() AS events FROM events WHERE timestamp >= now() - INTERVAL 30 DAY AND event IN ('screen_view','click','task_created','task_completed','task_deleted','goal_created','notification_permission') GROUP BY day ORDER BY day",
+  screens: "SELECT properties.screen AS screen, countIf(event = 'screen_view') AS views, countIf(event = 'click') AS clicks FROM events WHERE timestamp >= now() - INTERVAL 30 DAY AND event IN ('screen_view','click','task_created','task_completed','task_deleted','goal_created','notification_permission') GROUP BY screen ORDER BY views DESC LIMIT 10",
+  controls: "SELECT properties.control AS control, count() AS clicks FROM events WHERE event = 'click' AND timestamp >= now() - INTERVAL 30 DAY AND properties.control IS NOT NULL GROUP BY control ORDER BY clicks DESC LIMIT 10"
+});
+
+function rowsFromQueryResponse(response) {
+  return response && Array.isArray(response.results) ? response.results.slice(0, 100) : [];
+}
+
+function metricsFromRows(rows) {
+  const values = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0] : [];
+  const keys = ['dailyActive','weeklyActive','monthlyActive','events','pageViews','clicks','tasksCreated','tasksCompleted'];
+  const output = {};
+  for (let i = 0; i < keys.length; i++) {
+    const value = Number(values[i] || 0);
+    output[keys[i]] = Number.isFinite(value) && value >= 0 ? value : 0;
+  }
+  return output;
+}
+
+module.exports = { EVENTS, SCREENS, normalizeEvent, getRegion, buildCapturePayload, QUERIES, rowsFromQueryResponse, metricsFromRows };
