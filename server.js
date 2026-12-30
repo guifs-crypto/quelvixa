@@ -257,6 +257,22 @@ function constantTimeEqual(left, right) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+function isAdminLoginRateLimited(req) {
+  const now = Date.now();
+  const address = getClientAddress(req);
+  const recent = (adminLoginBuckets.get(address) || []).filter(time => now - time < 15 * 60_000);
+  if (recent.length >= 5) { adminLoginBuckets.set(address, recent); return true; }
+  recent.push(now);
+  adminLoginBuckets.set(address, recent);
+  if (adminLoginBuckets.size > 5_000) {
+    for (const [key, timestamps] of adminLoginBuckets) {
+      if (!timestamps.some(time => now - time < 15 * 60_000)) adminLoginBuckets.delete(key);
+      if (adminLoginBuckets.size <= 4_000) break;
+    }
+  }
+  return false;
+}
+
 async function handleAdminLogin(req, res) {
   if (isAdminLoginRateLimited(req)) return sendJson(res, 429, { code: 'ADMIN_RATE_LIMITED', error: 'Demasiadas tentativas. Tenta novamente mais tarde.' });
   const expected = process.env.ADMIN_PASSWORD || '';
