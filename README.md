@@ -1,4 +1,4 @@
-# QUELVIXA 0.6.0
+# QUELVIXA 0.7.0
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -25,7 +25,8 @@ npm test
 - Real task-completion percentage
 - Local JSON backup export and import, including scheduled task data
 - Task dates, times and 5/15/30-minute local reminder options with permission-based browser notifications
-- Local-only usage insights for this device (screen visits and fixed button IDs; no user text or IP collection)
+- Local usage insights on this device and an optional opt-in pipeline for anonymous aggregate analytics
+- Private `/admin` dashboard with password-protected sessions and aggregate metrics across opted-in browsers
 - Progressive Web App manifest with SVG and standard 192px/512px PNG icons
 - Offline app-shell cache, including the local Creator Studio
 - Local Creator Studio: exports vector SVG graphics, HTML slide decks, HTML website starters, simple web-app prototypes, and text video storyboards
@@ -59,11 +60,29 @@ For Render, values belong in the QUELVIXA service's Environment settings. Never 
 
 ## Task reminders and usage analytics
 
-Task due dates and reminder choices are stored in the user's browser with the task list. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not yet send Web Push notifications while the app is closed.
+Task due dates and reminder choices are stored in the user's browser with the task list. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed.
 
-The Settings usage panel shows statistics from the current browser only. It stores a limited rolling list of screen views and fixed control IDs in local storage. It does not collect task titles, free-form text, IP addresses, account identities or send analytics events to a third party. It is not a company-wide dashboard and does not show activity from other users or devices.
+The Settings usage panel shows statistics from the current browser only. The optional central analytics feature is separate: it sends only allow-listed events (screen views, fixed button IDs and simple task/goal event counts) after a user explicitly opts in. It does not send task names, task text, assistant messages, passwords, form contents, email addresses or account names. Each opted-in browser receives a random pseudonymous identifier. This is not a verified account identity: one person using multiple browsers or devices may be counted more than once.
 
-For aggregate analytics across real users, the project still needs a parent-managed Google Analytics 4 property (or another approved analytics service), a measurement ID, a consent interface and a reviewed privacy notice. Do not enable external tracking until the data controller, purposes, retention, legal basis, user rights and applicable consent requirements have been checked. Google documents consent states and consent updates for Analytics tags: https://developers.google.com/tag-platform/security/guides/consent. Google Analytics custom events can capture specific controls and feature actions: https://support.google.com/analytics/answer/12229021.
+The private aggregate dashboard is served at `/admin`. Access requires a password configured by the responsible adult. The dashboard shows daily/weekly/monthly active pseudonymous browsers, visits, clicks, task counts, daily activity and the most-used screens and controls. The dashboard API is protected by an HttpOnly, Secure, SameSite=Strict session cookie. The browser never receives the PostHog personal API key.
+
+### Central analytics configuration (optional)
+
+Central collection is **off by default**. It starts only when the responsible adult has reviewed the privacy notice and the app's data-controller responsibilities, set the server variables below in Render, and a user has opted in from Settings:
+
+- `ANALYTICS_ENABLED=true`
+- `POSTHOG_REGION=eu` (the default is the EU Cloud; set `us` only if the project is in the US region)
+- `POSTHOG_PROJECT_TOKEN`: the PostHog project capture token.
+- `POSTHOG_PROJECT_ID`: the numeric PostHog project ID.
+- `POSTHOG_PERSONAL_API_KEY`: a PostHog API key with only the project query-read permission needed by the dashboard.
+- `ADMIN_PASSWORD`: a strong password of at least 20 characters; use 32 or more random characters.
+
+Create and manage the PostHog project under the responsible adult's account. Set the project to discard client IP data and keep GeoIP enrichment disabled. The QUELVIXA server also sends the `$geoip_disable` and `$process_person_profile=false` properties for captured events. Keep the personal API key and admin password only in Render Environment settings; never put them in GitHub, browser code, screenshots or chat. The project token is used only by the server's event-ingestion route and is not sufficient to read analytics data.
+
+If the variables are missing or `ANALYTICS_ENABLED` is not exactly `true`, the ingestion route returns `ANALYTICS_NOT_CONFIGURED` and stores nothing. If the user has not opted in, the browser does not send events. Existing local activity is never uploaded retroactively.
+
+This dashboard and code do not replace a privacy policy or legal review. Before enabling collection, the responsible adult must document the data controller, purposes, legal basis, recipients/processors, retention period, user rights and a contact/deletion request route, and verify any consent or age-related requirements that apply. Do not enable central tracking for children or other users until the required review and notices are in place. Configure retention and deletion in the PostHog project and review its current plan limits and terms; free quotas or API pricing may change.
+
 
 ## Plans and payments
 
