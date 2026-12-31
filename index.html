@@ -220,7 +220,8 @@ function renderTaskCalendar(){
  if(!items.length){agenda.textContent=lang==='pt'?'Não existem tarefas agendadas para este dia.':'No tasks are scheduled for this day.';return}
  for(const task of items){const row=document.createElement('div');row.className='calendar-agenda-item';const title=document.createElement('span');title.textContent=(task.done?'✓ ':'')+task.text;row.appendChild(title);const time=document.createElement('small');time.className='calendar-agenda-time';time.textContent=new Date(task.dueAt).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit'})+(task.done?(lang==='pt'?' · Concluída':' · Completed'):'');row.appendChild(time);agenda.appendChild(row)}
 }
-\nfunction render(){
+
+function render(){
   document.getElementById('taskCount').textContent=tasks.filter(x=>!x.done).length;
   document.getElementById('goalCount').textContent=goals.length;document.getElementById('completionRate').textContent=(tasks.length?Math.round(tasks.filter(x=>x.done).length/tasks.length*100):0)+'%';
   const list=(arr,id,isTask)=>{
