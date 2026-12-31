@@ -1,4 +1,4 @@
-# QUELVIXA 0.7.1
+# QUELVIXA 0.8.0
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -63,7 +63,7 @@ For Render, values belong in the QUELVIXA service's Environment settings. Never 
 
 ## Task reminders and usage analytics
 
-Task due dates and reminder choices are stored in the user's browser with the task list. The task form uses the device/browser date and time picker. A scheduled task can be exported as a standard ICS calendar event, which the user can open/import in a compatible external calendar. The web app does not directly read or modify the user's private calendar account; that would require a separate provider integration and explicit authorization. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed.
+Task due dates and reminder choices are stored in the user's browser with the task list. Goal deadlines, progress notes, steps, completion status and reminder choices are stored locally with goals. The task form uses the device/browser date and time picker. A scheduled task can be exported as a standard ICS calendar event, which the user can open/import in a compatible external calendar. The web app does not directly read or modify the user's private calendar account; that would require a separate provider integration and explicit authorization. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed. Goal reminders have the same limitation and only run while the QUELVIXA page remains open.
 
 The Settings usage panel shows statistics from the current browser only. The optional central analytics feature is separate: it sends only allow-listed events (screen views, fixed button IDs and simple task/goal event counts) after a user explicitly opts in. These records are pseudonymous, not fully anonymous, because a random browser identifier persists across visits. It does not send task names, task text, assistant messages, passwords, form contents, email addresses or account names. Each opted-in browser receives a random pseudonymous identifier. This is not a verified account identity: one person using multiple browsers or devices may be counted more than once.
 
