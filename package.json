@@ -1,6 +1,6 @@
 {
   "name": "quelvixa",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "QUELVIXA bilingual productivity PWA with task reminders and private aggregate analytics",
   "scripts": {
