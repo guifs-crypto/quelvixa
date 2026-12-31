@@ -5,7 +5,7 @@
   "description": "QUELVIXA bilingual productivity PWA with task reminders and private aggregate analytics",
   "scripts": {
     "start": "node server.js",
-    "test": "node --check server.js && node --check service-worker.js && node --check creator-studio.js && node --check task-reminders.js && node --check usage-analytics.js && node --check analytics-core.js && node scripts/check-translations.js && node scripts/test-pwa-assets.js && node scripts/test-creator-studio.js && node scripts/test-reminders-analytics.js && node scripts/test-admin-analytics.js && node scripts/test-server.js"
+    "test": "node --check server.js && node --check calendar-export.js && node --check service-worker.js && node --check creator-studio.js && node --check task-reminders.js && node --check usage-analytics.js && node --check analytics-core.js && node scripts/check-translations.js && node scripts/test-pwa-assets.js && node scripts/test-creator-studio.js && node scripts/test-calendar-export.js && node scripts/test-reminders-analytics.js && node scripts/test-admin-analytics.js && node scripts/test-server.js"
   },
   "engines": {
     "node": ">=18"
