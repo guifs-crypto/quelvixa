@@ -25,7 +25,7 @@ else if(styleMatch[1].includes('\\n'))errors.push('Stylesheet contains a literal
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 if(scripts.length!==1)errors.push('Expected one inline script.');
 for(const [i,script] of scripts.entries())try{new vm.Script(script[1],{filename:'index-inline-'+i+'.js'})}catch(error){errors.push('Browser script syntax error: '+error.message)}
-const calendarPath=path.join(root,'calendar-export.js'),manifestPath=path.join(root,'manifest.webmanifest'),workerPath=path.join(root,'service-worker.js'),iconPath=path.join(root,'icon.svg'),icon192Path=path.join(root,'icon-192.png'),icon512Path=path.join(root,'icon-512.png'),studioPath=path.join(root,'creator-studio.js'),remindersPath=path.join(root,'task-reminders.js'),analyticsPath=path.join(root,'usage-analytics.js');
+const calendarPath=path.join(root,'calendar-export.js'),manifestPath=path.join(root,'manifest.webmanifest'),workerPath=path.join(root,'service-worker.js'),iconPath=path.join(root,'icon.svg'),icon192Path=path.join(root,'icon-192.png'),icon512Path=path.join(root,'icon-512.png'),studioPath=path.join(root,'creator-studio.js'),remindersPath=path.join(root,'task-reminders.js'),analyticsPath=path.join(root,'usage-analytics.js'),goalPlannerPath=path.join(root,'goal-planner.js');
 if(!fs.existsSync(calendarPath))errors.push('Calendar export helper is missing.');else try{new vm.Script(fs.readFileSync(calendarPath,'utf8'),{filename:'calendar-export.js'})}catch(error){errors.push('Calendar export helper syntax error: '+error.message)}
 if(!html.includes('src="/calendar-export.js"'))errors.push('Calendar export helper is not loaded by the app.');
 if(!fs.existsSync(manifestPath))errors.push('PWA manifest is missing.');
