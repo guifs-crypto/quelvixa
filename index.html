@@ -55,6 +55,21 @@
     <input id="goalTargetDate" class="field" type="date">
     <label class="muted" for="goalTargetTime" data-i="goalTargetTime">Hora de conclusão</label>
     <input id="goalTargetTime" class="field" type="time">
+    <label class="muted" for="goalReminderMinutes">Notificação do objetivo</label>
+    <select id="goalReminderMinutes" class="field">
+      <option value="-1">Sem notificação</option>
+      <option value="0">Na data e hora escolhidas</option>
+      <option value="5">5 minutos antes</option>
+      <option value="15">15 minutos antes</option>
+      <option value="30">30 minutos antes</option>
+      <option value="60">1 hora antes</option>
+      <option value="300">5 horas antes</option>
+      <option value="1440">1 dia antes</option>
+      <option value="10080">7 dias antes</option>
+      <option value="21600">15 dias antes</option>
+      <option value="43200">30 dias antes</option>
+    </select>
+    <button type="button" data-goal-notifications="1">Ativar notificações</button>
     <div class="settings-actions"><button class="primary" type="button" id="addGoal">+ <span data-i="add">Adicionar</span></button></div>
     <p id="goalStatus" class="status-message" role="status" aria-live="polite"></p>
   </div>
