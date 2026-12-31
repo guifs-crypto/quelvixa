@@ -12,6 +12,15 @@
     if(!Number.isFinite(date.getTime()))throw new Error('INVALID_DATE');
     return date.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
   }
+  function createGoogleCalendarUrl(task){
+    if(!task||typeof task!=='object'||!task.dueAt||!String(task.text||'').trim())throw new Error('INVALID_TASK');
+    const start=Date.parse(task.dueAt);
+    if(!Number.isFinite(start))throw new Error('INVALID_DATE');
+    const end=start+30*60_000;
+    const dates=utcStamp(start)+'/'+utcStamp(end);
+    const params=new URLSearchParams({action:'TEMPLATE',text:String(task.text).trim(),dates});
+    return 'https://calendar.google.com/calendar/render?'+params.toString();
+  }
   function createIcs(task){
     if(!task||typeof task!=='object'||!task.dueAt||!String(task.text||'').trim())throw new Error('INVALID_TASK');
     const start=Date.parse(task.dueAt);
@@ -35,5 +44,5 @@
     ];
     return lines.join('\r\n');
   }
-  return {createIcs,escapeText,utcStamp};
+  return {createIcs,createGoogleCalendarUrl,escapeText,utcStamp};
 });
