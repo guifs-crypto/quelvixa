@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const calendar=require('../calendar-export.js');
+const event=calendar.createIcs({id:'qvt-123',text:'Study, maths; today\\nNext line',dueAt:'2027-01-02T10:30:00.000Z'});
+assert.match(event,/BEGIN:VCALENDAR/);
+assert.match(event,/DTSTART:20270102T103000Z/);
+assert.match(event,/DTEND:20270102T110000Z/);
+assert.match(event,/SUMMARY:Study\\, maths\\; today\\nNext line/);
+assert.match(event,/UID:qvt-123@quelvixa/);
+assert.throws(()=>calendar.createIcs({text:'No date',dueAt:''}),/INVALID_TASK/);
+assert.throws(()=>calendar.createIcs({text:'Bad date',dueAt:'not-a-date'}),/INVALID_DATE/);
+assert.equal(calendar.escapeText('a,b;c\\nd'),'a\\,b\\;c\\nd');
+console.log('QUELVIXA calendar export tests passed: valid ICS event, 30-minute default duration, text escaping and invalid task/date rejection.');
