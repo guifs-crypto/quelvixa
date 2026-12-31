@@ -12,6 +12,7 @@ for(const minutes of [0,5,15,30]){
   const task=reminders.createTask('Study maths',localDateTime(now+60*60_000),String(minutes),now);
   assert.equal(task.text,'Study maths');
   assert.equal(task.reminderMinutes,minutes);
+  assert.ok(Number.isFinite(Date.parse(task.createdAt)),'new tasks must retain their creation date for calendar indicators');
   assert.ok(Date.parse(task.dueAt)>now);
   if(minutes){
     const reminderAt=Date.parse(task.dueAt)-minutes*60_000;
