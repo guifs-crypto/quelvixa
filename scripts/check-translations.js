@@ -57,6 +57,15 @@ for(const required of ['dau','wau','mau','events','views','clicks','tasks','comp
 if(!html.includes("setConsent('granted')")||!html.includes("setConsent('denied')"))errors.push('Optional analytics consent controls are not wired.');
 if(!fs.readFileSync(workerPath,'utf8').includes("url.pathname === '/admin'"))errors.push('Private admin page must not be cached offline.');
 if(!fs.readFileSync(path.join(root,'server.js'),'utf8').includes("ANALYTICS_ENABLED !== 'true'"))errors.push('Central analytics must remain disabled until explicitly enabled by the service owner.');
+// Monthly in-app calendar release checks.
+for(const required of ['taskMonthCalendar','calendarPrevMonth','calendarNextMonth','calendarToday','calendarMonthLabel','calendarGrid','calendarAgenda'])if(!html.includes('id="'+required+'"'))errors.push('Monthly calendar UI is missing: '+required);
+for(const required of ['monthlyCalendarTitle','monthlyCalendarHelp','calendarPrevMonth','calendarNextMonth','calendarToday','calendarAgendaTitle'])for(const locale of ['pt','en'])if(typeof translations[locale]?.[required]!=='string')errors.push('Missing '+locale+' calendar translation: '+required);
+if(!html.includes('function renderTaskCalendar()'))errors.push('Monthly calendar renderer is missing.');
+if(!html.includes('renderTaskCalendar();'))errors.push('Monthly calendar is not refreshed with the main UI.');
+if(!html.includes("dataset.calendarDate"))errors.push('Calendar day selection is missing.');
+if(!html.includes("calendarGrid').addEventListener('click'"))errors.push('Calendar day click handler is missing.');
+if(!html.includes("calendarPrevMonth').onclick")||!html.includes("calendarNextMonth').onclick")||!html.includes("calendarToday').onclick")errors.push('Calendar month navigation controls are not wired.');
+if(!html.includes("role=\"group\" aria-label=\"Calendário mensal\""))errors.push('Calendar grid is missing its accessible group label.');
 if(errors.length){console.error('QUELVIXA checks failed:');errors.forEach(error=>console.error('- '+error));process.exit(1)}
 const keys=new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(m=>m[1]).concat([...html.matchAll(/data-ph="([^"]+)"/g)].map(m=>m[1]),[...html.matchAll(/data-aria="([^"]+)"/g)].map(m=>m[1])));
 console.log('QUELVIXA checks passed. Both languages cover '+keys.size+' dynamic UI keys.');
