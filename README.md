@@ -1,4 +1,4 @@
-# QUELVIXA 0.7.0
+# QUELVIXA 0.7.1
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
