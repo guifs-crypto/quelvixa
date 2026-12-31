@@ -22,6 +22,7 @@
       text:item.text.trim().slice(0,160),
       done:Boolean(item.done),
       dueAt:validIso(item.dueAt),
+      createdAt:validIso(item.createdAt),
       reminderMinutes:Number.isInteger(minutes)&&ALLOWED_REMINDERS.includes(minutes)?minutes:0,
       reminderSentAt:validIso(item.reminderSentAt)
     };
@@ -38,7 +39,7 @@
       if(timestamp<=Number(now||Date.now()))throw new Error('PAST_DUE');
       dueAt=new Date(timestamp).toISOString();
     }else if(minutes>0)throw new Error('REMINDER_REQUIRES_DATE');
-    return {id:makeId(),text:value,done:false,dueAt,reminderMinutes:minutes,reminderSentAt:''};
+    return {id:makeId(),text:value,done:false,dueAt,createdAt:new Date(Number(now||Date.now())).toISOString(),reminderMinutes:minutes,reminderSentAt:''};
   }
   function reminderTimestamp(task){
     if(!task||task.done||!task.dueAt||!ALLOWED_REMINDERS.includes(Number(task.reminderMinutes))||Number(task.reminderMinutes)<=0||task.reminderSentAt)return null;
