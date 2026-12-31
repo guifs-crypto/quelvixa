@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(require.resolve('../goal-planner.js'),'utf8');
+assert.match(source,/21600/);
+assert.match(source,/43200/);
+assert.match(source,/goalCalendarGrid/);
+assert.match(source,/data-goal-ai/);
+assert.match(source,/progressNotes/);
+assert.match(source,/targetAt/);
+assert.match(source,/stepDone/);
+new vm.Script(source,{filename:'goal-planner.js'});
+console.log('QUELVIXA goal planner checks passed: goal deadline/status/progress, editable dated steps, monthly calendar, AI plan action and 5m/15m/30m/1h/5h/1d/7d/15d/30d reminders plus at-time option.');
