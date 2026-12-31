@@ -30,51 +30,51 @@ function render(){
   const [d,t]=dt(g.targetAt);
   const steps=g.steps.map(s=>{
    const [sd,st]=dt(s.dueAt);
-   return \`<div class="task \${s.done?'done':''}">
-    <input type="checkbox" data-step-toggle="\${g.id}" data-step-id="\${s.id}" \${s.done?'checked':''}>
+   return `<div class="task ${s.done?'done':''}">
+    <input type="checkbox" data-step-toggle="${g.id}" data-step-id="${s.id}" ${s.done?'checked':''}>
     <div class="task-body">
-     <input class="field" maxlength="240" data-step-text="\${s.id}" data-goal-id="\${g.id}" value="\${esc(s.text)}">
+     <input class="field" maxlength="240" data-step-text="${s.id}" data-goal-id="${g.id}" value="${esc(s.text)}">
      <div class="studio-grid">
-      <input class="field" type="date" data-step-date="\${s.id}" data-goal-id="\${g.id}" value="\${sd}">
-      <input class="field" type="time" data-step-time="\${s.id}" data-goal-id="\${g.id}" value="\${st}">
+      <input class="field" type="date" data-step-date="${s.id}" data-goal-id="${g.id}" value="${sd}">
+      <input class="field" type="time" data-step-time="${s.id}" data-goal-id="${g.id}" value="${st}">
      </div>
-     <select class="field" data-step-reminder="\${s.id}" data-goal-id="\${g.id}">\${options(s.reminderMinutes)}</select>
+     <select class="field" data-step-reminder="${s.id}" data-goal-id="${g.id}">${options(s.reminderMinutes)}</select>
     </div>
-    <button type="button" data-step-delete="\${g.id}" data-step-id="\${s.id}">×</button>
-   </div>\`;
+    <button type="button" data-step-delete="${g.id}" data-step-id="${s.id}">×</button>
+   </div>`;
   }).join('');
-  box.innerHTML=\`
-   <div class="calendar-head"><h3 class="section-title">\${esc(g.text)}</h3><button type="button" data-goal-delete="\${g.id}">× \${tr('delete')}</button></div>
-   <label class="muted">\${tr('targetDue')}</label>
+  box.innerHTML=`
+   <div class="calendar-head"><h3 class="section-title">${esc(g.text)}</h3><button type="button" data-goal-delete="${g.id}">× ${tr('delete')}</button></div>
+   <label class="muted">${tr('targetDue')}</label>
    <div class="studio-grid">
-    <input class="field" type="date" data-goal-field="targetDate" data-id="\${g.id}" value="\${d}">
-    <input class="field" type="time" data-goal-field="targetTime" data-id="\${g.id}" value="\${t}">
+    <input class="field" type="date" data-goal-field="targetDate" data-id="${g.id}" value="${d}">
+    <input class="field" type="time" data-goal-field="targetTime" data-id="${g.id}" value="${t}">
    </div>
-   <label class="muted">\${tr('status')}</label>
-   <select class="field" data-goal-field="status" data-id="\${g.id}">
-    <option value="active" \${g.status==='active'?'selected':''}>\${tr('active')}</option>
-    <option value="completed" \${g.status==='completed'?'selected':''}>\${tr('completed')}</option>
+   <label class="muted">${tr('status')}</label>
+   <select class="field" data-goal-field="status" data-id="${g.id}">
+    <option value="active" ${g.status==='active'?'selected':''}>${tr('active')}</option>
+    <option value="completed" ${g.status==='completed'?'selected':''}>${tr('completed')}</option>
    </select>
-   <label class="muted">\${tr('reminder')}</label>
-   <select class="field" data-goal-field="reminder" data-id="\${g.id}">\${options(g.reminderMinutes)}</select>
-   <label class="muted">\${tr('progress')}</label>
-   <textarea class="field" rows="3" maxlength="10000" data-goal-field="notes" data-id="\${g.id}">\${esc(g.progressNotes)}</textarea>
-   <button type="button" data-goal-save="\${g.id}">\${tr('edit')}</button>
+   <label class="muted">${tr('reminder')}</label>
+   <select class="field" data-goal-field="reminder" data-id="${g.id}">${options(g.reminderMinutes)}</select>
+   <label class="muted">${tr('progress')}</label>
+   <textarea class="field" rows="3" maxlength="10000" data-goal-field="notes" data-id="${g.id}">${esc(g.progressNotes)}</textarea>
+   <button type="button" data-goal-save="${g.id}">${tr('edit')}</button>
    <hr style="border-color:var(--line);margin:16px 0">
-   <h4>\${tr('addStep')}</h4>
-   <input class="field" maxlength="240" placeholder="\${tr('stepPlaceholder')}" data-new-step="\${g.id}">
+   <h4>${tr('addStep')}</h4>
+   <input class="field" maxlength="240" placeholder="${tr('stepPlaceholder')}" data-new-step="${g.id}">
    <div class="studio-grid">
-    <input class="field" type="date" data-new-step-date="\${g.id}">
-    <input class="field" type="time" data-new-step-time="\${g.id}">
+    <input class="field" type="date" data-new-step-date="${g.id}">
+    <input class="field" type="time" data-new-step-time="${g.id}">
    </div>
-   <select class="field" data-new-step-reminder="\${g.id}">\${options(-1)}</select>
-   <button type="button" data-step-add="\${g.id}">\${tr('addStep')}</button>
-   <div class="goal-steps">\${steps}</div>
-   <textarea class="field" rows="2" maxlength="2000" data-goal-ai-brief="\${g.id}" placeholder="\${tr('aiInstructions')}"></textarea>
+   <select class="field" data-new-step-reminder="${g.id}">${options(-1)}</select>
+   <button type="button" data-step-add="${g.id}">${tr('addStep')}</button>
+   <div class="goal-steps">${steps}</div>
+   <textarea class="field" rows="2" maxlength="2000" data-goal-ai-brief="${g.id}" placeholder="${tr('aiInstructions')}"></textarea>
    <div class="settings-actions">
-    <button type="button" data-goal-notifications="1">\${tr('enableNotifications')}</button>
-    <button type="button" data-goal-ai="\${g.id}">\${tr('generate')}</button>
-   </div>\`;
+    <button type="button" data-goal-notifications="1">${tr('enableNotifications')}</button>
+    <button type="button" data-goal-ai="${g.id}">${tr('generate')}</button>
+   </div>`;
   root.append(box);
  }
  renderCalendar();
