@@ -183,7 +183,7 @@ function readStoredList(key,isTask){
     if(!Array.isArray(parsed))return [];
     return parsed.filter(item=>item&&typeof item.text==='string'&&item.text.trim())
       .slice(0,500)
-      .map((item,index)=>isTask?window.QUELVIXA_REMINDERS.normalizeTask(item,index):{text:item.text.slice(0,160)});
+      .map((item,index)=>isTask?window.QUELVIXA_REMINDERS.normalizeTask(item,index):{...item,text:item.text.slice(0,160)});
   }catch(error){return []}
 }
 let lang=safeReadLanguage(),tasks=readStoredList('nx_tasks',true),goals=readStoredList('nx_goals',false),chatStarted=false,currentPage='home';
