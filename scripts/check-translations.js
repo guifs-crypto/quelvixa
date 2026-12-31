@@ -65,6 +65,11 @@ for(const locale of ['pt','en'])if(typeof translations[locale]?.taskEmpty!=='str
 if(!html.includes("task.dueAt||task.createdAt"))errors.push('Calendar must show newly created tasks even when no due date is set.');
 if(!html.includes("dot.className='calendar-dot'"))errors.push('Calendar orange task indicator is missing.');
 if(!html.includes("background:#ff9f43"))errors.push('Calendar task indicator must use the orange status color.');
+if(!html.includes("filter(task=>!task.done)"))errors.push('Completed tasks must not keep an active orange calendar indicator.');
+if(!html.includes("add.dataset.calendarTask=task.id"))errors.push('Calendar agenda export button must use a stable task ID.');
+if(!html.includes("tasks.find(item=>item.id===calendarButton.dataset.calendarTask)"))errors.push('Calendar export click handler must resolve tasks by stable ID.');
+if(!html.includes("add.setAttribute('aria-label'"))errors.push('Calendar export action needs an accessible label.');
+
 if(errors.length){console.error('QUELVIXA checks failed:');errors.forEach(error=>console.error('- '+error));process.exit(1)}
 const keys=new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(m=>m[1]).concat([...html.matchAll(/data-ph="([^"]+)"/g)].map(m=>m[1]),[...html.matchAll(/data-aria="([^"]+)"/g)].map(m=>m[1])));
 console.log('QUELVIXA checks passed. Both languages cover '+keys.size+' dynamic UI keys.');
