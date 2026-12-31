@@ -57,6 +57,14 @@ for(const required of ['dau','wau','mau','events','views','clicks','tasks','comp
 if(!html.includes("setConsent('granted')")||!html.includes("setConsent('denied')"))errors.push('Optional analytics consent controls are not wired.');
 if(!fs.readFileSync(workerPath,'utf8').includes("url.pathname === '/admin'"))errors.push('Private admin page must not be cached offline.');
 if(!fs.readFileSync(path.join(root,'server.js'),'utf8').includes("ANALYTICS_ENABLED !== 'true'"))errors.push('Central analytics must remain disabled until explicitly enabled by the service owner.');
+// Task creation and monthly calendar indicator regression checks.
+if(!html.includes('id="addTask" type="button"')&&!html.includes('type="button" id="addTask"'))errors.push('Task add control must be an explicit button.');
+if(!html.includes("document.getElementById('addTask').onclick=()=>"))errors.push('Task add button handler is missing.');
+if(!html.includes("document.getElementById('newTask').addEventListener('keydown'"))errors.push('Enter key task submission is missing.');
+for(const locale of ['pt','en'])if(typeof translations[locale]?.taskEmpty!=='string'||typeof translations[locale]?.taskInvalidReminder!=='string')errors.push('Task validation messages are missing for '+locale+'.');
+if(!html.includes("task.dueAt||task.createdAt"))errors.push('Calendar must show newly created tasks even when no due date is set.');
+if(!html.includes("dot.className='calendar-dot'"))errors.push('Calendar orange task indicator is missing.');
+if(!html.includes("background:#ff9f43"))errors.push('Calendar task indicator must use the orange status color.');
 if(errors.length){console.error('QUELVIXA checks failed:');errors.forEach(error=>console.error('- '+error));process.exit(1)}
 const keys=new Set([...html.matchAll(/data-i="([^"]+)"/g)].map(m=>m[1]).concat([...html.matchAll(/data-ph="([^"]+)"/g)].map(m=>m[1]),[...html.matchAll(/data-aria="([^"]+)"/g)].map(m=>m[1])));
 console.log('QUELVIXA checks passed. Both languages cover '+keys.size+' dynamic UI keys.');
