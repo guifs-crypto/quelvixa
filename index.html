@@ -10,7 +10,7 @@
 
 /* Monthly task calendar */
 .month-calendar{margin-top:16px}.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.calendar-month{font-size:18px;font-weight:750;text-transform:capitalize}.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}.calendar-weekday{text-align:center;color:var(--muted);font-size:12px;padding:5px 0}.calendar-day{position:relative;min-height:54px;padding:7px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#09172a;border:1px solid var(--line);border-radius:10px}.calendar-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#ff9f43;box-shadow:0 0 0 2px #09172a,0 0 8px #ff9f43}.calendar-day.outside{opacity:.42}.calendar-day.today{border-color:var(--cyan)}.calendar-day.selected{background:#1b4167;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}.calendar-day:disabled{cursor:default;opacity:.25}.calendar-day-number{font-weight:650}.calendar-day-count{font-size:10px;color:var(--cyan);line-height:1}.calendar-agenda{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.calendar-agenda h3{font-size:15px;margin:0 0 8px}.calendar-agenda-item{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.calendar-agenda-item:last-child{border:0}.calendar-agenda-time{display:block;color:var(--cyan);font-size:12px;margin-top:3px}@media(max-width:430px){.calendar-grid{gap:3px}.calendar-day{min-height:45px;padding:5px 1px;border-radius:7px}.calendar-weekday{font-size:10px}}
-</style><script src="/task-reminders.js"></script><script src="/calendar-export.js"></script><script src="/usage-analytics.js"></script></head>
+.goal-step-builder{border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}.goal-steps{display:grid;gap:8px;margin-top:10px}.goal-draft-step{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px}.goal-draft-step span{overflow-wrap:anywhere}</style><script src="/task-reminders.js"></script><script src="/calendar-export.js"></script><script src="/usage-analytics.js"></script></head>
 <body><div class="app"><header class="top"><div class="brand"><div class="logo">Q</div>QUELVIXA</div><div class="top-actions"><button id="installBtn" type="button" hidden data-i="installApp">Instalar aplicação</button><span class="pill" id="langLabel">PORTUGUÊS</span> <button id="langBtn" type="button" data-aria="languageToggle" aria-label="Mudar idioma">EN</button></div></header>
 <p id="appStatus" class="status-message" role="status" aria-live="polite"></p>
 <div class="layout"><nav class="nav" aria-label="Navegação"><button class="active" data-page="home">⌂ <span data-i="home">Início</span></button><button data-page="assistant">✧ <span data-i="assistant">Assistente IA</span></button><button data-page="tasks">✓ <span data-i="tasks">Tarefas</span></button><button data-page="goals">◎ <span data-i="goals">Objetivos</span></button><button data-page="creator">▣ <span data-i="creator">Creator Studio</span></button><button data-page="learning">◈ <span data-i="learning">Aprendizagem</span></button><button data-page="business">↗ <span data-i="business">Negócio</span></button><button data-page="settings">⚙ <span data-i="settings">Definições</span></button><button data-page="plans">◇ <span data-i="plans">Planos</span></button></nav>
@@ -74,7 +74,30 @@
       <input id="goalCustomReminderAt" class="field" type="datetime-local">
     </div>
     <button type="button" data-goal-notifications="1">Ativar notificações</button>
-    <div class="settings-actions"><button class="primary" type="button" id="addGoal">+ <span data-i="add">Adicionar</span></button></div>
+    <div class="goal-step-builder">
+      <h3>Etapas do objetivo</h3>
+      <p class="muted">Podes adicionar várias etapas agora ou depois de criares o objetivo.</p>
+      <input id="goalDraftStepText" class="field" maxlength="240" placeholder="Nome da etapa">
+      <div class="studio-grid">
+        <input id="goalDraftStepDate" class="field" type="date" aria-label="Data da etapa">
+        <input id="goalDraftStepTime" class="field" type="time" aria-label="Hora da etapa">
+      </div>
+      <select id="goalDraftStepReminder" class="field">
+        <option value="-1">Sem notificação da etapa</option>
+        <option value="0">Escolha a data e hora</option>
+        <option value="5">5 minutos antes</option><option value="15">15 minutos antes</option>
+        <option value="30">30 minutos antes</option><option value="60">1 hora antes</option>
+        <option value="300">5 horas antes</option><option value="1440">1 dia antes</option>
+        <option value="10080">7 dias antes</option><option value="21600">15 dias antes</option><option value="43200">30 dias antes</option>
+      </select>
+      <div id="goalDraftStepCustomWrap" hidden><label class="muted" for="goalDraftStepCustomAt">Quando queres receber o aviso?</label><input id="goalDraftStepCustomAt" class="field" type="datetime-local"></div>
+      <button type="button" id="goalDraftStepAdd">+ Adicionar etapa</button>
+      <div id="goalDraftStepList" class="goal-steps"></div>
+    </div>
+    <div class="settings-actions">
+      <button class="primary" type="button" id="addGoal">+ <span data-i="add">Adicionar</span></button>
+      <button type="button" id="createGoalWithAI">Criar plano com IA</button>
+    </div>+ <span data-i="add">Adicionar</span></button></div>
     <p id="goalStatus" class="status-message" role="status" aria-live="polite"></p>
   </div>
   <div class="card month-calendar" id="goalMonthCalendar">
