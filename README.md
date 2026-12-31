@@ -1,4 +1,4 @@
-# QUELVIXA 0.7.0
+# QUELVIXA 0.7.1
 
 A responsive Portuguese (Portugal) and English productivity web app prototype.
 
@@ -26,6 +26,7 @@ A release candidate must pass the complete `npm test` command in Node.js before 
 - Task and goal management with local browser storage
 - Real task-completion percentage
 - Local JSON backup export and import, including scheduled task data
+- In-app date and time selection for tasks using the browser's calendar/time controls, plus ICS event export to add scheduled tasks to Google Calendar, Apple Calendar, Outlook or another compatible calendar
 - Task dates, times and 5/15/30-minute local reminder options with permission-based browser notifications
 - Local usage insights on this device and an optional opt-in pipeline for pseudonymous aggregate analytics
 - Private `/admin` dashboard with password-protected sessions and aggregate metrics across opted-in browsers
@@ -62,7 +63,7 @@ For Render, values belong in the QUELVIXA service's Environment settings. Never 
 
 ## Task reminders and usage analytics
 
-Task due dates and reminder choices are stored in the user's browser with the task list. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed.
+Task due dates and reminder choices are stored in the user's browser with the task list. The task form uses the device/browser date and time picker. A scheduled task can be exported as a standard ICS calendar event, which the user can open/import in a compatible external calendar. The web app does not directly read or modify the user's private calendar account; that would require a separate provider integration and explicit authorization. The browser asks for notification permission only after the user presses the notification button. Local reminder timers run while the QUELVIXA page is open; browser suspension, closing the browser, device sleep, and platform-specific PWA behavior can delay or prevent a reminder. This prototype does not send Web Push notifications while the app is closed.
 
 The Settings usage panel shows statistics from the current browser only. The optional central analytics feature is separate: it sends only allow-listed events (screen views, fixed button IDs and simple task/goal event counts) after a user explicitly opts in. These records are pseudonymous, not fully anonymous, because a random browser identifier persists across visits. It does not send task names, task text, assistant messages, passwords, form contents, email addresses or account names. Each opted-in browser receives a random pseudonymous identifier. This is not a verified account identity: one person using multiple browsers or devices may be counted more than once.
 
