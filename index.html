@@ -58,7 +58,7 @@
     <label class="muted" for="goalReminderMinutes">Notificação do objetivo</label>
     <select id="goalReminderMinutes" class="field">
       <option value="-1">Sem notificação</option>
-      <option value="0">Na data e hora escolhidas</option>
+      <option value="0">Escolha a data e hora</option>
       <option value="5">5 minutos antes</option>
       <option value="15">15 minutos antes</option>
       <option value="30">30 minutos antes</option>
@@ -69,6 +69,10 @@
       <option value="21600">15 dias antes</option>
       <option value="43200">30 dias antes</option>
     </select>
+    <div id="goalCustomReminderWrap" hidden>
+      <label class="muted" for="goalCustomReminderAt">Data e hora para receber a notificação</label>
+      <input id="goalCustomReminderAt" class="field" type="datetime-local">
+    </div>
     <button type="button" data-goal-notifications="1">Ativar notificações</button>
     <div class="settings-actions"><button class="primary" type="button" id="addGoal">+ <span data-i="add">Adicionar</span></button></div>
     <p id="goalStatus" class="status-message" role="status" aria-live="polite"></p>
