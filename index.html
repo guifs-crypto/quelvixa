@@ -46,7 +46,25 @@
     <div class="calendar-agenda"><h3 id="calendarAgendaTitle" data-i="calendarAgendaTitle">Tarefas do dia</h3><div id="calendarAgenda" class="muted" aria-live="polite"></div></div>
   </div>
 </section>
-<section id="goals" class="page hidden"><div class="welcome"><h1 data-i="goals">Objetivos</h1><p class="muted" data-i="goalsSub">Regista aquilo que queres alcançar.</p></div><div class="card"><input id="newGoal" class="field" data-ph="goalPlaceholder" data-aria="goalAria" maxlength="160" autocomplete="off" placeholder="Novo objetivo"><button class="primary" id="addGoal">+ <span data-i="add">Adicionar</span></button><div id="goalList"></div></div></section>
+<section id="goals" class="page hidden">
+  <div class="welcome"><h1 data-i="goals">Objetivos</h1><p class="muted" data-i="goalsSub">Define o que queres conquistar e transforma-o num plano com etapas.</p></div>
+  <div class="card">
+    <h2 class="section-title" data-i="newGoalTitle">Criar objetivo</h2>
+    <input id="newGoal" class="field" data-ph="goalPlaceholder" data-aria="goalAria" maxlength="160" autocomplete="off" placeholder="Novo objetivo">
+    <label class="muted" for="goalTargetDate" data-i="goalTargetDate">Até quando queres conquistar?</label>
+    <input id="goalTargetDate" class="field" type="date">
+    <label class="muted" for="goalTargetTime" data-i="goalTargetTime">Hora prevista (opcional)</label>
+    <input id="goalTargetTime" class="field" type="time">
+    <div class="settings-actions"><button class="primary" type="button" id="addGoal">+ <span data-i="add">Adicionar</span></button></div>
+    <p id="goalStatus" class="status-message" role="status" aria-live="polite"></p>
+  </div>
+  <div class="card month-calendar" id="goalMonthCalendar">
+    <div class="calendar-head"><div><h2 class="section-title" data-i="goalCalendarTitle">Calendário dos objetivos</h2><p class="muted" style="margin:0" data-i="goalCalendarHelp">Consulta as datas das etapas e dos objetivos.</p></div><div class="settings-actions" style="margin:0"><button type="button" id="goalCalendarPrev">←</button><button type="button" id="goalCalendarToday" data-i="calendarToday">Hoje</button><button type="button" id="goalCalendarNext">→</button></div></div>
+    <div class="calendar-month" id="goalCalendarMonthLabel"></div><div class="calendar-grid" id="goalCalendarGrid" role="group" aria-label="Goal calendar"></div>
+    <div class="calendar-agenda"><h3 id="goalCalendarAgendaTitle" data-i="goalCalendarAgenda">Etapas e objetivos do dia</h3><div id="goalCalendarAgenda" class="muted" aria-live="polite"></div></div>
+  </div>
+  <div class="card"><h2 class="section-title" data-i="yourGoals">Os teus objetivos</h2><div id="goalList"></div></div>
+</section>
 <section id="creator" class="page hidden">
   <div class="welcome"><div class="eyebrow">QUELVIXA CREATOR STUDIO</div><h1 data-i="creator">Estúdio de Criação</h1><p class="muted" data-i="studioSubtitle">Cria ficheiros no teu dispositivo, sem enviar o teu conteúdo para um serviço externo.</p></div>
   <div class="card">
@@ -418,5 +436,5 @@ document.getElementById('clearUsageAnalytics').onclick=()=>{if(!confirm(t('usage
 document.getElementById('acceptRemoteAnalytics').onclick=()=>{if(window.QUELVIXA_ANALYTICS.setConsent('granted')){updateAnalyticsConsentStatus();showNotice('analyticsConsentUpdated')}};
 document.getElementById('rejectRemoteAnalytics').onclick=()=>{if(window.QUELVIXA_ANALYTICS.setConsent('denied')){updateAnalyticsConsentStatus();showNotice('analyticsConsentUpdated')}};
 </script>
-<script src="/creator-studio.js"></script>
+<script src="/goal-planner.js"></script><script src="/creator-studio.js"></script>
 </body></html>
