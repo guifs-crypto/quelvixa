@@ -1,7 +1,7 @@
 'use strict';
 
-const CACHE_NAME = 'quelvixa-shell-v3';
-const APP_SHELL = ['/','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/creator-studio.js'];
+const CACHE_NAME = 'quelvixa-shell-v5';
+const APP_SHELL = ['/','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png','/creator-studio.js','/task-reminders.js','/usage-analytics.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -27,7 +27,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/admin' || url.pathname === '/admin.html') return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -53,4 +53,24 @@ self.addEventListener('fetch', event => {
       return response;
     })
   );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const target = event.notification && event.notification.data && event.notification.data.url
+      ? event.notification.data.url
+      : '/';
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if ('focus' in client) {
+        await client.focus();
+        if ('navigate' in client && client.url !== new URL(target, self.location.origin).href) {
+          await client.navigate(target);
+        }
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });

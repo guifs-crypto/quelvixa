@@ -1,18 +1,26 @@
 'use strict';
 
+const crypto = require('node:crypto');
+const analyticsCore = require('./analytics-core');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
-const PUBLIC_FILES = new Set(['index.html','manifest.webmanifest','service-worker.js','creator-studio.js','icon.svg','icon-192.png','icon-512.png']);
+const PUBLIC_FILES = new Set(['index.html','admin.html','manifest.webmanifest','service-worker.js','creator-studio.js','task-reminders.js','usage-analytics.js','icon.svg','icon-192.png','icon-512.png']);
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_CHARS = 4_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT_PER_WINDOW = 10;
 const PROVIDER_TIMEOUT_MS = 45_000;
 const requestBuckets = new Map();
+const adminSessions = new Map();
+const analyticsRateBuckets = new Map();
+const analyticsSourceBuckets = new Map();
+const adminLoginBuckets = new Map();
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+let analyticsCache = null;
 
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -212,6 +220,182 @@ async function handleAssistant(req, res) {
   }
 }
 
+function getCookieValue(req, name) {
+  const header = String(req.headers.cookie || '');
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return '';
+}
+
+function hasAdminSession(req) {
+  const token = getCookieValue(req, 'qv_admin_session');
+  if (!/^[a-f0-9]{64}$/.test(token)) return false;
+  const expiresAt = adminSessions.get(token);
+  if (!expiresAt || expiresAt <= Date.now()) { adminSessions.delete(token); return false; }
+  return true;
+}
+
+function createUuidV7() {
+  const bytes = crypto.randomBytes(16);
+  let timestamp = BigInt(Date.now());
+  for (let index = 5; index >= 0; index--) {
+    bytes[index] = Number(timestamp & 255n);
+    timestamp >>= 8n;
+  }
+  bytes[6] = (bytes[6] & 15) | 112;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = bytes.toString('hex');
+  return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+}
+
+function constantTimeEqual(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function isAdminLoginRateLimited(req) {
+  const now = Date.now();
+  const address = getClientAddress(req);
+  const recent = (adminLoginBuckets.get(address) || []).filter(time => now - time < 15 * 60_000);
+  if (recent.length >= 5) { adminLoginBuckets.set(address, recent); return true; }
+  recent.push(now);
+  adminLoginBuckets.set(address, recent);
+  if (adminLoginBuckets.size > 5_000) {
+    for (const [key, timestamps] of adminLoginBuckets) {
+      if (!timestamps.some(time => now - time < 15 * 60_000)) adminLoginBuckets.delete(key);
+      if (adminLoginBuckets.size <= 4_000) break;
+    }
+  }
+  return false;
+}
+
+async function handleAdminLogin(req, res) {
+  if (isAdminLoginRateLimited(req)) return sendJson(res, 429, { code: 'ADMIN_RATE_LIMITED', error: 'Demasiadas tentativas. Tenta novamente mais tarde.' });
+  const expected = process.env.ADMIN_PASSWORD || '';
+  if (expected.length < 20) return sendJson(res, 503, { code: 'ADMIN_NOT_CONFIGURED', error: 'O acesso privado ainda não foi configurado pelo responsável da aplicação.' });
+  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) return sendJson(res, 415, { code: 'INVALID_CONTENT_TYPE', error: 'Formato de pedido inválido.' });
+  let data;
+  try { data = await readJsonBody(req); } catch (error) { return sendJson(res, error.statusCode || 400, { code: error.appCode || 'INVALID_JSON', error: 'Pedido inválido.' }); }
+  if (typeof data.password !== 'string' || data.password.length > 256 || !constantTimeEqual(data.password, expected)) return sendJson(res, 401, { code: 'ADMIN_LOGIN_FAILED', error: 'Palavra-passe incorreta.' });
+  const now = Date.now();
+  for (const [token, expiry] of adminSessions) if (expiry <= now) adminSessions.delete(token);
+  const token = crypto.randomBytes(32).toString('hex');
+  adminSessions.set(token, now + ADMIN_SESSION_TTL_MS);
+  res.writeHead(200, { ...securityHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': 'qv_admin_session=' + token + '; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=43200' });
+  res.end(JSON.stringify({ ok: true }));
+}
+
+function getPostHogCaptureConfig() {
+  if (process.env.ANALYTICS_ENABLED !== 'true') return null;
+  const region = analyticsCore.getRegion(process.env.POSTHOG_REGION || 'eu');
+  const projectToken = process.env.POSTHOG_PROJECT_TOKEN || '';
+  if (!region || !/^phc_[A-Za-z0-9_-]{10,500}$/.test(projectToken)) return null;
+  return { region, projectToken, captureHost: 'https://' + region + '.i.posthog.com', queryHost: 'https://' + region + '.posthog.com' };
+}
+
+function getPostHogQueryConfig() {
+  const capture = getPostHogCaptureConfig();
+  if (!capture) return null;
+  const projectId = process.env.POSTHOG_PROJECT_ID || '';
+  const personalKey = process.env.POSTHOG_PERSONAL_API_KEY || '';
+  if (!/^\d{1,12}$/.test(projectId) || !/^phx_[A-Za-z0-9_-]{10,500}$/.test(personalKey)) return null;
+  return { ...capture, projectId, personalKey };
+}
+
+function isAnalyticsRateLimited(req, distinctId) {
+  const now = Date.now();
+  const address = getClientAddress(req);
+  const sourceRecent = (analyticsSourceBuckets.get(address) || []).filter(time => now - time < RATE_WINDOW_MS);
+  if (sourceRecent.length >= 300) { analyticsSourceBuckets.set(address, sourceRecent); return true; }
+  sourceRecent.push(now); analyticsSourceBuckets.set(address, sourceRecent);
+  if (analyticsSourceBuckets.size > 5_000) {
+    for (const [key, timestamps] of analyticsSourceBuckets) {
+      if (!timestamps.some(time => now - time < RATE_WINDOW_MS)) analyticsSourceBuckets.delete(key);
+      if (analyticsSourceBuckets.size <= 4_000) break;
+    }
+  }
+  const recent = (analyticsRateBuckets.get(distinctId) || []).filter(time => now - time < RATE_WINDOW_MS);
+  if (recent.length >= 120) { analyticsRateBuckets.set(distinctId, recent); return true; }
+  recent.push(now); analyticsRateBuckets.set(distinctId, recent);
+  if (analyticsRateBuckets.size > 20000) {
+    for (const [key, timestamps] of analyticsRateBuckets) {
+      if (!timestamps.some(time => now - time < RATE_WINDOW_MS)) analyticsRateBuckets.delete(key);
+      if (analyticsRateBuckets.size <= 16000) break;
+    }
+  }
+  return false;
+}
+
+async function handleAnalyticsIngest(req, res) {
+  if (!String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) return sendJson(res, 415, { code: 'INVALID_CONTENT_TYPE' });
+  let data;
+  try { data = await readJsonBody(req); } catch (error) { return sendJson(res, error.statusCode || 400, { code: error.appCode || 'INVALID_JSON' }); }
+  const event = analyticsCore.normalizeEvent(data);
+  if (!event) return sendJson(res, 400, { code: 'INVALID_ANALYTICS_EVENT' });
+  if (isAnalyticsRateLimited(req, event.distinctId)) return sendJson(res, 429, { code: 'ANALYTICS_RATE_LIMITED' });
+  const config = getPostHogCaptureConfig();
+  if (!config) return sendJson(res, 503, { code: 'ANALYTICS_NOT_CONFIGURED' });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  if (typeof timeout.unref === 'function') timeout.unref();
+  try {
+    const eventUuid = createUuidV7();
+    const requestTimestamp = new Date().toISOString();
+    const response = await fetch(config.captureHost + '/i/v1/analytics/events', { method: 'POST', headers: { 'Authorization': 'Bearer ' + config.projectToken, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'QUELVIXA/0.7.0', 'PostHog-Sdk-Info': 'quelvixa-server/0.7.0', 'PostHog-Request-Id': crypto.randomUUID(), 'PostHog-Attempt': '1', 'PostHog-Request-Timestamp': requestTimestamp }, body: JSON.stringify(analyticsCore.buildCapturePayload(event, eventUuid, requestTimestamp)), signal: controller.signal });
+    if (!response.ok) return sendJson(res, 502, { code: 'ANALYTICS_PROVIDER_ERROR' });
+    let result = {};
+    try { result = await response.json(); } catch (error) { return sendJson(res, 502, { code: 'ANALYTICS_PROVIDER_INVALID_RESPONSE' }); }
+    const eventResult = result && result.results && result.results[eventUuid.toLowerCase()];
+    if (!eventResult || !['ok','warning'].includes(eventResult.result)) return sendJson(res, 502, { code: 'ANALYTICS_EVENT_NOT_ACCEPTED' });
+    return sendJson(res, 202, { accepted: true });
+  } catch (error) {
+    return sendJson(res, 502, { code: error && error.name === 'AbortError' ? 'ANALYTICS_TIMEOUT' : 'ANALYTICS_NETWORK_ERROR' });
+  } finally { clearTimeout(timeout); }
+}
+
+async function queryPostHog(config, query) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  if (typeof timeout.unref === 'function') timeout.unref();
+  try {
+    const response = await fetch(config.queryHost + '/api/projects/' + config.projectId + '/query', { method: 'POST', headers: { 'Authorization': 'Bearer ' + config.personalKey, 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify({ query: { kind: 'HogQLQuery', query } }), signal: controller.signal });
+    if (!response.ok) throw new Error('POSTHOG_QUERY_FAILED');
+    return analyticsCore.rowsFromQueryResponse(await response.json());
+  } finally { clearTimeout(timeout); }
+}
+
+async function handleAdminAnalytics(req, res) {
+  if (!hasAdminSession(req)) return sendJson(res, 401, { code: 'ADMIN_AUTH_REQUIRED' });
+  const config = getPostHogQueryConfig();
+  if (!config) return sendJson(res, 503, { code: 'ANALYTICS_NOT_CONFIGURED', error: 'O responsável ainda precisa de configurar o PostHog e as variáveis secretas no alojamento.' });
+  if (analyticsCache && analyticsCache.expiresAt > Date.now()) return sendJson(res, 200, analyticsCache.data);
+  try {
+    const [metricsRows, dailyRows, screenRows, controlRows] = await Promise.all([
+      queryPostHog(config, analyticsCore.QUERIES.metrics),
+      queryPostHog(config, analyticsCore.QUERIES.daily),
+      queryPostHog(config, analyticsCore.QUERIES.screens),
+      queryPostHog(config, analyticsCore.QUERIES.controls)
+    ]);
+    const asNumber = value => { const number = Number(value || 0); return Number.isFinite(number) && number >= 0 ? number : 0; };
+    const data = {
+      metrics: analyticsCore.metricsFromRows(metricsRows),
+      daily: dailyRows.map(row => ({ day: String(row[0] || ''), users: asNumber(row[1]), events: asNumber(row[2]) })),
+      screens: screenRows.map(row => ({ screen: String(row[0] || 'other'), views: asNumber(row[1]), clicks: asNumber(row[2]) })),
+      controls: controlRows.map(row => ({ control: String(row[0] || 'other'), clicks: asNumber(row[1]) })),
+      updatedAt: new Date().toISOString(),
+      periodDays: 30
+    };
+    analyticsCache = { expiresAt: Date.now() + 60_000, data };
+    return sendJson(res, 200, data);
+  } catch (error) {
+    return sendJson(res, 502, { code: 'ANALYTICS_QUERY_FAILED', error: 'Não foi possível consultar as estatísticas. Verifica a configuração do PostHog no servidor.' });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -220,6 +404,15 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { status: 'ok', service: 'QUELVIXA' });
     }
 
+    if (req.method === 'POST' && pathname === '/api/analytics/ingest') return await handleAnalyticsIngest(req, res);
+    if (req.method === 'POST' && pathname === '/api/admin/login') return await handleAdminLogin(req, res);
+    if (req.method === 'POST' && pathname === '/api/admin/logout') {
+      const token = getCookieValue(req, 'qv_admin_session');
+      if (token) adminSessions.delete(token);
+      res.writeHead(200, { ...securityHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Set-Cookie': 'qv_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0' });
+      return res.end(JSON.stringify({ ok: true }));
+    }
+    if (req.method === 'GET' && pathname === '/api/admin/analytics') return await handleAdminAnalytics(req, res);
     if (req.method === 'POST' && pathname === '/api/assistant') {
       return await handleAssistant(req, res);
     }
@@ -237,7 +430,7 @@ const server = http.createServer(async (req, res) => {
       return res.end('Bad request');
     }
 
-    const requested = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+    const requested = decodedPath === '/' ? 'index.html' : decodedPath === '/admin' ? 'admin.html' : decodedPath.replace(/^\/+/, '');
     if (!PUBLIC_FILES.has(requested)) {
       res.writeHead(404, { ...securityHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not found');
@@ -260,7 +453,7 @@ const server = http.createServer(async (req, res) => {
         '.png': 'image/png'
       };
       const contentType = contentTypes[extension] || 'application/octet-stream';
-      const cacheControl = requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
+      const cacheControl = requested === 'admin.html' ? 'no-store' : requested === 'index.html' || requested === 'service-worker.js' ? 'no-cache' : 'public, max-age=3600';
       res.writeHead(200, { ...securityHeaders, 'Content-Type': contentType, 'Cache-Control': cacheControl });
       if (req.method === 'HEAD') return res.end();
       return res.end(content);
