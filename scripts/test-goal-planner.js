@@ -8,6 +8,8 @@ assert.match(source,/43200/);
 assert.match(source,/goalCalendarGrid/);
 assert.match(source,/data-goal-ai/);
 assert.match(source,/goalDraftStepAdd/);
+assert.match(source,/data-draft-step-add/);
+assert.match(source,/addDraftStep\(\);return/);
 assert.match(source,/createGoalWithAI/);
 assert.match(source,/goalCustomReminderWrap/);
 assert.match(source,/progressNotes/);
